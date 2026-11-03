@@ -73,7 +73,7 @@ try {
   await page.click('.toolbar >> text=編輯'); await page.waitForSelector('.editor');
   await page.click('.ed-bar .mode-seg button[data-mode="source"]'); await page.waitForSelector('.editor textarea');
   await page.locator('.editor textarea').focus(); await page.keyboard.press('Control+End'); await page.keyboard.type('\niPad 上加的一行\n');
-  await page.click('.ed-bar >> text=儲存');
+  await page.click('.ed-bar >> text=完成');   // 儲存會留在編輯器（R96），完成才關
   await page.waitForFunction(() => !document.querySelector('.editor'));
   let put = await page.evaluate(() => window.__gh.calls.filter(c => c.method === 'PUT').pop());
   assert.ok(put && decodeURIComponent(put.url).endsWith('/contents/notes/範例/第二小點.md'), put && put.url);
@@ -100,7 +100,7 @@ try {
   await page.waitForSelector('.editor');
   await page.click('.ed-bar .mode-seg button[data-mode="source"]'); await page.waitForSelector('.editor textarea');
   await page.fill('.editor textarea', '# 待辦測試\n\n## 內文\n- [ ] 第一件\n- [ ] 第二件\n');
-  await page.click('.ed-bar >> text=儲存'); await page.waitForFunction(() => !document.querySelector('.editor'));
+  await page.click('.ed-bar >> text=完成'); await page.waitForFunction(() => !document.querySelector('.editor'));
   await page.locator('.root-body input[type="checkbox"]').first().click();
   await page.waitForFunction(() => { const c = window.__gh.calls.filter(x => x.method === 'PUT').pop(); return c && c.url.includes(encodeURIComponent('待辦測試.md')) && decodeURIComponent(escape(atob(c.body.content))).includes('- [x] 第一件'); }, null, { timeout: 5000 });
 

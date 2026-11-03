@@ -9,7 +9,8 @@
 
 提供：
     GET  /                 → index.html（檢視器）
-    GET  /api/modules      → 所有 .md 的清單（路徑、修改時間、大小）
+    GET  /api/modules      → 所有 .md 的清單（路徑、修改時間、大小）；輪詢用
+    GET  /api/modules?text=1 → 清單連每個檔案的內容（檢視器初次載入用：一次請求帶齊，不必逐檔抓；D55）
     GET  /<路徑>.md        → 檔案本身
     PUT  /api/file?path=x  → 寫入（建立或覆蓋）x：.md 或圖片，給檢視器的「編輯」與貼圖功能用
     DELETE /api/file?path=x → 刪除 x（.md 或圖片）：檢視器的「刪除」與「改名／搬移」（先 PUT 新檔再 DELETE 舊檔）用
@@ -33,11 +34,17 @@ def iter_files(root: pathlib.Path, exts):
             yield p, p.relative_to(root).as_posix()
 
 
-def list_modules(root: pathlib.Path):
+def list_modules(root: pathlib.Path, with_text=False):
+    """清單；with_text 時每筆多帶 text（檔案內容）。
+    幾千個 .md 讓瀏覽器逐檔 fetch 會被 ERR_INSUFFICIENT_RESOURCES 拒絕（R102），所以初次載入由這裡一次帶齊；
+    輪詢（每 2 秒）仍只拿清單。解碼方式對齊瀏覽器 fetch().text()：UTF-8、去 BOM、壞位元組換成 U+FFFD、不動換行。"""
     items = []
     for p, rel in iter_files(root, MD_EXTS):
         st = p.stat()
-        items.append({'path': rel, 'mtime': int(st.st_mtime * 1000), 'size': st.st_size})
+        item = {'path': rel, 'mtime': int(st.st_mtime * 1000), 'size': st.st_size}
+        if with_text:
+            item['text'] = p.read_bytes().decode('utf-8-sig', 'replace')
+        items.append(item)
     return items
 
 
@@ -72,7 +79,8 @@ def make_handler(root: pathlib.Path, index: pathlib.Path):
         def do_GET(self):
             u = urllib.parse.urlparse(self.path)
             if u.path == '/api/modules':
-                return self._json({'writable': True, 'modules': list_modules(root)})
+                with_text = urllib.parse.parse_qs(u.query).get('text', [''])[0] not in ('', '0', 'false')
+                return self._json({'writable': True, 'modules': list_modules(root, with_text)})
             if u.path in ('/', '/index.html') and index.parent != root:
                 # index.html 不在筆記資料夾裡（例如 serve.py 指定了別的資料夾）時，仍然提供檢視器
                 data = index.read_bytes()

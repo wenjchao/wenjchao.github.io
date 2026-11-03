@@ -59,14 +59,18 @@ assert.equal(await page.$eval('.root > .root-body > .card[data-id="範例/第一
 await page.click('.root-body ol > li > .card[data-id="範例/第二小點"] .style-seg button[data-st="card"]');
 const asCard = await page.$eval('.root-body ol > li > .card[data-id="範例/第二小點"]', c => ({ style: c.dataset.style, lst: getComputedStyle(c.parentElement).listStyleType, before: getComputedStyle(c.parentElement, '::before').content, pos: getComputedStyle(c.querySelector(':scope > .card-head')).position, border: getComputedStyle(c).borderTopWidth !== '0px' }));
 assert.deepEqual(asCard, { style: 'card', lst: 'none', before: '"2. "', pos: 'relative', border: true });
-await page.click('.root-body ol > li > .card[data-id="範例/第二小點"] .style-seg button[data-st="group"]');   // R50、1.3.3：群組縮排＝頁面的一節——標題放大＋rail 色底線；展開時首尾細線標出範圍
+await page.click('.root-body ol > li > .card[data-id="範例/第二小點"] .style-seg button[data-st="group"]');   // R50、R104、R114：清單項目裡的群組縮排＝「內容較多的第 N 項」——第二層字階，不是一區
 const grp = await page.$eval('.root-body ol > li > .card.group[data-id="範例/第二小點"]', c => ({ style: c.dataset.style, weight: getComputedStyle(c.querySelector('.card-title')).fontWeight, border: getComputedStyle(c).borderTopWidth }));
-assert.deepEqual(grp, { style: 'group', weight: '700', border: '0px' }, JSON.stringify(grp));   // 收合＝只剩標題＋底線，沒有首尾線
+assert.deepEqual(grp, { style: 'group', weight: '600', border: '0px' }, JSON.stringify(grp));   // R104：群組標題 600；沒有外框
 await page.click('.root-body ol > li > .card.group[data-id="範例/第二小點"] .seg button[data-m="3"]');   // 展開
 const grp2 = await page.$eval('.root-body ol > li > .card.group[data-id="範例/第二小點"]', c => { const cs = getComputedStyle(c), head = getComputedStyle(c.querySelector(':scope > .card-head')), body = c.querySelector(':scope > .card-body'); return { fs: parseFloat(getComputedStyle(c.querySelector('.card-title')).fontSize), head: head.borderBottomWidth, top: cs.borderTopWidth, bottom: cs.borderBottomWidth, indent: body ? getComputedStyle(body).borderLeftWidth : null }; });
 const cardFs = await page.$eval('.root > .root-body > .card[data-id="範例/第一小點"] .card-title', t => parseFloat(getComputedStyle(t).fontSize));
-assert.equal(grp2.fs, cardFs, '1.3.4：群組縮排標題大小＝卡片標題 ' + JSON.stringify({ grp: grp2.fs, card: cardFs }));
-assert.deepEqual({ head: grp2.head, top: grp2.top, bottom: grp2.bottom, indent: grp2.indent }, { head: '2px', top: '1px', bottom: '1px', indent: '0px' }, '1.3.3 方案二＋五：標題底線 2px、首尾細線 1px、內容不掛左線 ' + JSON.stringify(grp2));
+assert.equal(grp2.fs, 16, 'R115：清單項目裡的群組標題和清單文字同大小 16px（卡片標題 ' + cardFs + '）');
+assert.deepEqual({ head: grp2.head, top: grp2.top, bottom: grp2.bottom, indent: grp2.indent }, { head: '0px', top: '0px', bottom: '0px', indent: '0px' }, 'R104：沒有標題底線、首尾線；範圍靠 ::before 左線 ' + JSON.stringify(grp2));
+const grpLine = await page.$eval('.root-body ol > li > .card.group[data-id="範例/第二小點"]', c => ({ card: getComputedStyle(c, '::before').display, body: getComputedStyle(c.querySelector(':scope > .card-body'), '::before').width }));
+assert.deepEqual(grpLine, { card: 'none', body: '1.5px' }, 'R115：清單裡的群組收合時沒有線、展開後只有內文旁一條 1.5px 線 ' + JSON.stringify(grpLine));
+const grpTools = await page.$eval('.root-body ol > li > .card.group[data-id="範例/第二小點"] > .card-head > .card-tools', t => getComputedStyle(t).width);
+assert.equal(grpTools, '0px', 'R114：群組的工具列寬度為 0（內容溢出畫），不占標題的寬度');
 await page.click('.root-body ol > li > .card[data-id="範例/第二小點"] .style-seg button[data-st="flat"]');
 assert.equal(await page.$eval('.root-body ol > li > .card[data-id="範例/第二小點"]', c => c.dataset.style), 'flat');
 // 展開 補充說明 到全文 → 內含 筆記一（循環） 卡片，最多到摘要

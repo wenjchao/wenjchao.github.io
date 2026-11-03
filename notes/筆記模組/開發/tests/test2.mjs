@@ -22,12 +22,14 @@ await new Promise(r => setTimeout(r, 800));
 
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'zh-TW' })).newPage();
-const errors = [];
+const errors = []; let mdFetches = 0;
 page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('request', r => { if (/\.md(\?|$)/.test(r.url())) mdFetches++; });
 try {
   await page.goto('http://localhost:8799/');
   await page.waitForSelector('.root');
+  assert.equal(mdFetches, 0, '1.3.50：初次載入由 api/modules?text=1 一次帶齊，不逐檔抓 .md（R102、D55）');
   assert.equal(await page.textContent('.root-title'), '首頁');
   assert.ok((await page.textContent('#status .txt')).includes('本機伺服器'));
   assert.ok((await page.textContent('#status .txt')).includes('可編輯'));
@@ -43,7 +45,10 @@ try {
   const ta = page.locator('.editor textarea');
   await ta.fill((await ta.inputValue()) + '\n3. 這一行是在瀏覽器裡加的。\n');
   await page.waitForFunction(() => document.querySelector('.editor .root-body')?.textContent.includes('瀏覽器裡加的'));   // 即時預覽
-  await page.keyboard.press('Control+s');
+  await page.keyboard.press('Control+s');   // ⌘S 存檔但留在編輯器（R96）
+  await page.waitForFunction(() => document.querySelector('.editor') && (document.querySelector('#status .txt')?.textContent || '').length >= 0);
+  await page.waitForFunction(() => fetch('/範例/第二小點.md?t=' + Date.now()).then(r => r.text()).then(t => t.includes('瀏覽器裡加的')).catch(() => false), null, { timeout: 8000 });
+  await page.click('.ed-bar >> text=完成');
   await page.waitForSelector('.page .root:not(.editor .root), .root');
   await page.waitForFunction(() => !document.querySelector('.editor') && document.querySelector('.root-body')?.textContent.includes('瀏覽器裡加的'));
   const onDisk = fs.readFileSync(path.join(DIR, '範例/第二小點.md'), 'utf8');

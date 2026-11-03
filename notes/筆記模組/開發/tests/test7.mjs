@@ -75,7 +75,7 @@ await pc.click('#list .item[data-id="範例/第一小點"]');
 await pc.waitForFunction(() => document.querySelector('.root-title')?.textContent === '第一小點');
 await pc.click('.toolbar >> text=重新連接後編輯');
 await pc.waitForSelector('.editor.wysiwyg', { timeout: 8000 });   // 可寫 → 預設直觀編輯
-assert.equal(await pc.inputValue('.wy-title'), '第一小點');
+assert.equal(await pc.$eval('.wy-title', t => t.textContent), '第一小點');   // R100：標題是可編輯的 h1
 assert.ok((await pc.textContent('#status .txt')).includes('可編輯'));
 await ctx2.close();
 

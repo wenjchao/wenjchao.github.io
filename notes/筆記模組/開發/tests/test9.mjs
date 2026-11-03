@@ -1,4 +1,4 @@
-// 測試九：所見即所得編輯器（R25）——全部模組來回轉換畫面相同、打字與工具列操作後存檔正確、原子保留、兩種模式互切
+// 測試九：所見即所得編輯器（R25、R100 頁面即編輯器）——全部模組來回轉換畫面相同、打字與工具列操作後存檔正確、原子保留、兩種模式互切
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -64,15 +64,16 @@ await page.waitForSelector('.root');
 await page.goto('file://' + ROOT + '/index.html#/' + encodeURIComponent('範例/第二小點')); await page.waitForSelector('.root-title');
 await page.click('.toolbar >> text=編輯');
 await page.waitForSelector('.editor.wysiwyg');
-// 預設是直觀編輯：三個區域都在
-assert.equal(await page.inputValue('.wy-title'), '第二小點');
-assert.equal(await page.$$eval('.wy-field', fs => fs.length), 2);
+// 預設是直觀編輯：三個區域都在（R100 起頁面本身就是編輯器，「編輯」段控已經反白）
+assert.equal(await page.$eval('.wy-title', t => t.textContent), '第二小點');   // R100：標題是可編輯的 h1
+assert.equal(await page.$$eval('.root > .wy-field', fs => fs.length), 2);
 assert.ok(await page.$('.ed-bar .mode-seg button.on[data-mode="wysiwyg"]'));
 
 // 在內文最後面打字＋粗體＋自動清單
 const body = page.locator('.wy-field').nth(1);
+const toEnd = () => page.evaluate(() => Wysi.placeCaretAtEnd(Editor.activeField || Editor.fields.body));   // Control+End 在 macOS 的 Chromium 不會動游標
 await body.click();
-await page.keyboard.press('Control+End');
+await toEnd();
 await page.keyboard.press('Enter'); await page.keyboard.press('Enter');   // 原本結尾是清單：Enter 兩次離開清單
 await page.keyboard.type('瀏覽器裡加的一段');
 // 選最後三個字設粗體，再把粗體關掉
@@ -91,8 +92,8 @@ await page.waitForSelector('.wy-panel');
 await page.fill('.wy-panel .wy-q', '第一小點');
 await page.click('.wy-panel .wy-result:has-text("第一小點")');
 await page.click('.wy-panel .btn.primary');
-await page.waitForSelector('.wy-field .wy-card');
-assert.equal(await page.$eval('.wy-field .wy-card', c => c.dataset.md), '[[第一小點|摘要]]');
+await page.waitForSelector('.wy-field .card[data-md]');   // R100：插進來的是活的卡片（可翻、可就地編輯），序列化寫回 data-md
+assert.equal(await page.$eval('.wy-field .card[data-md]', c => c.dataset.md), '[[第一小點|摘要]]');
 // 插入數學式（晶片形式）
 await page.click('.wy-btn:has-text("數學")');
 await page.waitForSelector('.wy-panel .wy-tex');
@@ -114,19 +115,23 @@ await page.fill('.editor textarea', src + '\n原始碼加的一行\n');
 await page.click('.ed-bar .mode-seg button[data-mode="wysiwyg"]');
 await page.waitForSelector('.editor.wysiwyg');
 assert.ok((await body.textContent()).includes('原始碼加的一行'));
-// 存檔 → 假資料夾裡的檔案
+// 存檔 → 假資料夾裡的檔案；「儲存」留在編輯器繼續改（R96），「完成」才回閱讀畫面
 await page.click('.ed-bar >> text=儲存');
+await page.waitForFunction(() => (window.__fileText('範例/第二小點.md') || '').includes('原始碼加的一行'));
+assert.ok(await page.$('.editor.wysiwyg'), '「儲存」後要留在編輯器');
+await body.click(); await toEnd(); await page.keyboard.press('Enter'); await page.keyboard.type('儲存後繼續打的字');
+await page.click('.ed-bar >> text=完成');
 await page.waitForFunction(() => !document.querySelector('.editor') && document.querySelector('.root-body'));
 const saved = await page.evaluate(() => window.__fileText('範例/第二小點.md'));
 console.log('--- 存檔內容 ---\n' + saved);
-assert.ok(saved.includes('瀏覽器裡加**的一段**') && saved.includes('[[第一小點|摘要]]') && saved.includes('$x^2$') && saved.includes('原始碼加的一行'));
+assert.ok(saved.includes('瀏覽器裡加**的一段**') && saved.includes('[[第一小點|摘要]]') && saved.includes('$x^2$') && saved.includes('原始碼加的一行') && saved.includes('儲存後繼續打的字'), saved);
 assert.ok(await page.$('.root-body .card[data-id="範例/第一小點"]'), '存檔後畫面上有卡片');
 assert.ok(await page.$('.root-body .katex'), '存檔後數學式有渲染');
 // 上次用的模式會記住（剛才最後是直觀）；再開編輯器應是直觀
 await page.click('.toolbar >> text=編輯'); await page.waitForSelector('.editor.wysiwyg');
 // 標題也能改：改標題後存檔
 await page.fill('.wy-title', '第二小點（改名）');
-await page.click('.ed-bar >> text=儲存');
+await page.click('.ed-bar >> text=完成');
 await page.waitForFunction(() => document.querySelector('.root-title')?.textContent === '第二小點（改名）');
 assert.ok((await page.evaluate(() => window.__fileText('範例/第二小點.md'))).startsWith('# 第二小點（改名）\n'));
 // 外部修改（沒有未存變更）→ 直觀編輯器自動載入
@@ -146,7 +151,7 @@ assert.ok(await page.$('.ed-bar .mode-seg button.on[data-mode="source"]'));
 // R29：並排模式——左直觀、右原始碼，兩邊同步
 await page.click('.ed-bar .mode-seg button[data-mode="split"]');
 await page.waitForSelector('.editor.split .ed-split');
-assert.ok(await page.$('.ed-left .wy-doc') && await page.$('.ed-right textarea'), '左邊直觀、右邊原始碼');
+assert.ok(await page.$('.ed-left .root') && await page.$('.ed-right textarea'), '左邊直觀（文章本身）、右邊原始碼');
 assert.ok(await page.$('.ed-bar .wy-fmt .wy-btn'), '並排模式有格式鈕');
 // 右邊打字 → 左邊跟著變
 const ta9 = page.locator('.ed-right textarea');
@@ -156,11 +161,11 @@ await page.keyboard.type('\n右邊打的**新段落**\n');
 await page.waitForFunction(() => document.querySelector('.ed-left .wy-field:last-of-type')?.innerHTML.includes('右邊打的<strong>新段落</strong>'), null, { timeout: 4000 });
 // 左邊打字 → 右邊原始碼跟著更新
 const body9 = page.locator('.ed-left .wy-field').nth(1);
-await body9.click(); await page.keyboard.press('Control+End'); await page.keyboard.press('Enter'); await page.keyboard.type('左邊打的一行');
+await body9.click(); await toEnd(); await page.keyboard.press('Enter'); await page.keyboard.type('左邊打的一行');
 await page.waitForFunction(() => document.querySelector('.ed-right textarea')?.value.includes('左邊打的一行'), null, { timeout: 4000 });
 assert.ok((await page.inputValue('.ed-right textarea')).includes('右邊打的**新段落**'), '右邊先打的要還在');
-// 儲存：兩邊的修改都要進檔案；模式記住為並排
-await page.click('.ed-bar >> text=儲存');
+// 完成：兩邊的修改都要進檔案；模式記住為並排
+await page.click('.ed-bar >> text=完成');
 await page.waitForFunction(() => !document.querySelector('.editor') && document.querySelector('.root-body'));
 const saved9 = await page.evaluate(() => window.__fileText('範例/第二小點.md'));
 assert.ok(saved9.includes('右邊打的**新段落**') && saved9.includes('左邊打的一行'), saved9);

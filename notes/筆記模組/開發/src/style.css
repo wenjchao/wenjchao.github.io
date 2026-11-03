@@ -77,6 +77,9 @@ button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* R104：筆記裡的文字全部同一個黑——內文連結黑字、只留一條淡藍底線標示可點（卡片標題、膠囊、按鈕不受影響） */
+.md a:not(.card-title):not(.chip-go):not(.btn):not(.icon-btn) { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--accent-line); }
+.md a:not(.card-title):not(.chip-go):not(.btn):not(.icon-btn):hover { color: var(--accent); text-decoration-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 [hidden] { display: none !important; }
 .spacer { flex: 1; }
@@ -176,10 +179,11 @@ svg { display: block; }
 .toolbar .path { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 
 /* ===== 根模組（整頁） ===== */
-.root { background: var(--card); border: var(--card-bw) solid var(--card-border); border-left: var(--rail-w) solid var(--rail-root); border-radius: var(--card-radius); box-shadow: var(--shadow); padding: 28px 32px 26px; }
+.root { background: var(--card); border: var(--card-bw) solid var(--card-border); border-left: var(--rail-w) solid var(--rail-root); border-radius: var(--card-radius); box-shadow: var(--shadow); padding: 32px 40px 36px; letter-spacing: .02em; }   /* R104：內距放大、中英混排加一點字距 */
+.root pre, .root code, .root .root-meta, .root .card-tools, .root .kbd { letter-spacing: 0; }
 .root-head { margin: 0 0 14px; }
 .root-title { font-family: var(--font-title); font-weight: 700; font-size: 30px; line-height: 1.3; margin: 0; letter-spacing: .01em; text-wrap: balance; }
-.root-meta { margin-top: 6px; font-size: 12.5px; color: var(--ink-3); display: flex; gap: 10px; flex-wrap: wrap; font-family: var(--font-mono); }
+.root-meta { margin-top: 8px; font-size: 13px; color: var(--ink); display: flex; gap: 14px; flex-wrap: wrap; letter-spacing: .02em; }   /* R104：黑字、黑體 */
 .root-summary { border-left: 3px solid var(--accent-line); padding: 2px 0 2px 16px; margin: 0 0 20px; color: var(--ink); font-size: 16.5px; }
 .root-summary.auto { color: var(--ink-2); font-style: normal; }
 .root-body { }
@@ -227,8 +231,15 @@ svg { display: block; }
 .card.flat > .card-head .card-tools .seg button { height: 21px; font-size: 11.5px; }   /* R89：鈕縮小，讓標題列高度由標題（膠囊）決定 */
 .card.flat > .card-head .card-tools .icon-btn { width: 22px; height: 22px; }
 .card.flat:hover > .card-head .card-tools, .card.flat:focus-within > .card-head .card-tools { opacity: 1; }
-.card.flat > .card-summary, .card.flat > .card-body { margin: .25em 0 .4em; padding: 0; border-left: 0; position: relative; font-size: inherit; }   /* R90：不縮排，左緣和膠囊切齊；範圍線掛在左邊界外（R89：強調色） */
+.card.flat > .card-summary, .card.flat > .card-body { margin: .25em 0 .4em; padding: 0; border-left: 0; position: relative; font-size: inherit; }   /* R90：不縮排，左緣和膠囊切齊；範圍線掛在左邊界外（R89：強調色）——R95 起只剩大綱樣式這樣畫 */
 .card.flat > .card-summary::before, .card.flat > .card-body::before { content: ""; position: absolute; left: -10px; top: 2px; bottom: 2px; border-left: 2px solid var(--accent-line); }
+/* R95：展開的內容包成一個框——上右下 1px、左邊 3px，顏色與圓角同膠囊；框左緣對齊膠囊，字內縮 4px。
+   大綱樣式全頁無框、只有線，維持上面 R90 的範圍線 */
+:root:not([data-style="outline"]) .card.flat > .card-summary, :root:not([data-style="outline"]) .card.flat > .card-body { margin: .35em 0 .5em; padding: .4em .8em .45em 4px; border: 1px solid var(--accent-line); border-left-width: 3px; border-radius: 6px; }
+:root:not([data-style="outline"]) .card.flat > .card-summary::before, :root:not([data-style="outline"]) .card.flat > .card-body::before { content: none; }
+/* 全文＝摘要＋內文合成同一個框，中間一條淡虛線（內文的上內距要寫明：標籤樣式的 .card-summary + .card-body 會把它歸零） */
+:root:not([data-style="outline"]) .card.flat[data-mode="3"] > .card-summary { margin-bottom: 0; border-bottom-style: dashed; border-radius: 6px 6px 0 0; }
+:root:not([data-style="outline"]) .card.flat[data-mode="3"] > .card-summary + .card-body { margin-top: 0; padding-top: .4em; border-top: 0; border-radius: 0 0 6px 6px; }
 .card.flat.inline-expand { margin: .4em 0 .6em; }   /* R85：就地展開的扁平卡片和前後段落留一點距離 */
 .style-seg { margin-left: 2px; }
 .style-seg button { color: var(--ink-3); }
@@ -255,22 +266,67 @@ svg { display: block; }
 .md li[data-b]:has(> .card.group:first-child)::before { top: .62em; }
 .md li[data-n]:has(> .card:first-child:not(.flat):not(.group))::before { top: 11px; line-height: 1.35; }
 .md li[data-b]:has(> .card:first-child:not(.flat):not(.group))::before { top: 18px; }
-/* 群組縮排外觀（R50、D43；1.3.3 定稿＝使用者選「方案二＋五綜合」、1.3.4 標題改與卡片標題同大小）：
-   同一頁的「一節」——標題粗體（大小同 .card-title 級距）、標題下一條該層 rail 淡色底線開場，
-   整節首尾各一條細線標出範圍；收合（標題模式）時只剩標題＋底線，像 ### 一樣安靜。無框無底色，不是卡片 */
-.card.group { border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; margin: 1.1em 0 1.2em; padding: .5em 0 .65em; position: static; }
-.card.group[data-mode="1"] { border-top: 0; border-bottom: 0; padding-top: 0; padding-bottom: 0; }
-.card.group > .card-head { padding: 0 0 .28em; border-bottom: 2px solid var(--rail-soft); min-height: 0; gap: 6px; align-items: center; }
-.card.group > .card-head .card-title { order: 1; }
+/* 群組縮排外觀（R50、D43；1.3.52 依 R104 重訂，示意頁與使用者逐項調過）：
+   每一層同一個骨架——整節一條左線（從標題畫到最後一行）、標題、內縮的內文；往下一層線更細更淡、字更小。
+   不加框、不加標題底線、不加首尾橫線；文字全部同一個黑。模組前後同一個間距（20px），不管鄰居是模組還是文字；
+   「一區」（黑體 20px 標題、3px 主色左線、區與區之間 52px；R116 起不用宋體，只有頁面標題是宋體）只給直接放在頁面內文裡、自己占一行的群組（R114）；
+   清單項目裡的群組不是一區，是「內容較多的第 N 項」，和被卡片包住的群組一樣用第二層字階（17px 黑體、1.5px 線），再往下才 16px */
+.card.group { border: 0; border-radius: 0; background: transparent; box-shadow: none; position: relative; margin: 20px 0; padding: 0 0 0 1.1em; --grp-rail: var(--accent); --grp-w: 1.5px; --grp-a: .55; }
+.card.group::before { content: ""; position: absolute; left: 0; top: .4em; bottom: .25em; width: var(--grp-w); border-radius: 2px; background: var(--grp-rail); opacity: var(--grp-a); }
+.root > .root-body > .card.group { margin: 52px 0 0; padding-left: 1.4em; --grp-w: 3px; --grp-a: 1; }
+.root > .root-body > .card.group:first-child { margin-top: 28px; }
+/* R118：52px 的區距只留給「有內容展開的一區」後面；收合的一區只剩一行標題，後面照模組的 20px（編輯模式中間會夾一個 wy-sp 空段落） */
+.root > .root-body > .card.group[data-mode="1"] + .card.group,
+.root > .root-body > .card.group[data-mode="1"] + p.wy-sp + .card.group { margin-top: 20px; }
+.card .card .card.group { --grp-w: 1px; --grp-a: .45; padding-left: 1em; }
+.card.group > .card-head { position: relative; padding: 0; border: 0; min-height: 0; gap: 8px; align-items: center; }
+.card.group > .card-head .card-title { order: 1; font-family: var(--font-body); font-weight: 600; font-size: 17px; line-height: 1.35; }
+.root > .root-body > .card.group > .card-head .card-title { font-size: 20px; line-height: 1.35; }   /* R116：一區標題 20px 黑體——24px 宋體和其他層級字型不同、大太多，跳出來 */
+.card .card .card.group > .card-head .card-title { font-size: 16px; }
+.card .card .card .card.group > .card-head .card-title { font-weight: 500; }
 .card.group > .card-head .card-title:hover { color: var(--accent); }
-.card.group > .card-head .tri { order: 2; width: 1.4em; height: 1.4em; border-radius: 5px; color: var(--accent); }
-.card.group > .card-head .tri svg { width: 1.05em; height: 1.05em; }
-.card.group > .card-head .tri:hover { background: var(--accent-soft); }
-.card.group > .card-head .card-tools { order: 3; opacity: 0; transition: opacity .15s; margin-left: 4px; }
-.card.group:hover > .card-head .card-tools, .card.group:focus-within > .card-head .card-tools { opacity: 1; }
-.card.group > .card-summary, .card.group > .card-body { margin: .55em 0 .1em; padding: 0 0 0 .9em; border-left: 0; font-size: inherit; }   /* R61：內容稍微右縮，群組感更清楚 */
+.card.group > .card-head .tri { order: 2; width: 1.3em; height: 1.3em; border-radius: 5px; color: var(--ink); }
+.root > .root-body > .card.group > .card-head .tri { font-size: 17px; }
+.card.group > .card-head .tri svg { width: .8em; height: .8em; }
+.card.group > .card-head .tri:hover { background: var(--accent-soft); color: var(--accent); }
+.card.group > .card-head .card-count { order: 2; display: none; font-size: 13px; font-weight: 400; letter-spacing: .02em; color: var(--ink); white-space: nowrap; }   /* 收合時標題後面「（2 項、1 小節）」：知道裡面有東西 */
+.card.group[data-mode="1"] > .card-head .card-count:not(:empty) { display: inline; }
+/* R114：群組的工具列不占標題的寬度——以前透明但仍占位，標題被擠成一個字一行。
+   做法：工具列留在原位（標題、箭頭、項數之後）但寬度為 0、內容往右溢出畫，滑過才出現。
+   捨棄：絕對定位靠右——視窗不寬時會蓋住箭頭與項數，點不到 */
+.card.group > .card-head .card-tools { order: 3; width: 0; overflow: visible; flex: none; margin: 0; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.card.group > .card-head .card-tools > * { flex: none; }
+.card.group:hover > .card-head .card-tools, .card.group:focus-within > .card-head .card-tools { opacity: 1; pointer-events: auto; }
+.card.group > .card-summary, .card.group > .card-body { margin: 8px 0 0; padding: 0; border-left: 0; font-size: inherit; color: var(--ink); }
+.card.group > .card-summary { margin-top: 6px; }
+.root > .root-body > .card.group > .card-body { margin-top: 12px; }
+.card.group > .card-body > :last-child { margin-bottom: 0; }
+/* 清單項目裡的群組縮排（R115，1.3.55；取代 R114 的第二層字階）：它是「內容較多的第 N 項」，不是一區——標題和清單文字同大小、粗體 600；
+   收合時只有「號碼 標題 › （N 項）」，沒有任何線；展開後摘要／內文縮排一格、左邊一條 1.5px 細線標範圍；上下間距同清單項目 */
+.md li > .card.group:first-child { margin: 4px 0; padding-left: 0; }
+.md li > .card.group:first-child:not([data-mode="1"]) { margin: 8px 0 12px; }
+.md li > .card.group:first-child::before { display: none; }
+.md li > .card.group:first-child > .card-head .card-title { font-family: var(--font-body); font-weight: 600; font-size: 1em; letter-spacing: inherit; line-height: 1.75; }
+.md li > .card.group:first-child > .card-head .tri { font-size: inherit; }
+.md li > .card.group:first-child > .card-summary, .md li > .card.group:first-child > .card-body { position: relative; padding-left: 1.1em; margin-top: 4px; }
+/* 空的摘要欄不畫線：那條 ::before 會蓋掉可編輯欄位的「摘要（可留白）」提示（同樣是 ::before），只剩一截孤線 */
+.md li > .card.group:first-child > .card-summary:not(:empty):not(:has(> p:only-child > br:only-child))::before, .md li > .card.group:first-child > .card-body::before { content: ""; position: absolute; left: 0; top: .3em; bottom: .25em; width: 1.5px; border-radius: 2px; background: var(--accent); opacity: .55; }
+.md li > .card.group:first-child > .card-summary + .card-body { margin-top: 6px; }
+.md li[data-n]:has(> .card.group:first-child)::before { top: 0; line-height: 1.75; }   /* 號碼和 16px／1.75 的標題同一條基線（R115；R114 的 1.5 不再需要） */
+/* R119①：清單項目裡的模組再嵌模組（獨立一行的群組）＝從這一項往下接著疊，不回到第二層字階——
+   和項目同大小、同行高，線 1px、再下一層字重 500，各自縮排一格；模組前後 10px（清單裡的節奏比頁面緊）。
+   自己也是清單項目的群組（li > .card）不在此列，走上面 R115 的項目式 */
+.md li > .card.group:first-child .card.group:not(li > .card) { --grp-w: 1px; --grp-a: .45; padding-left: 1em; margin: 10px 0; }
+.md li > .card.group:first-child .card.group:not(li > .card) > .card-head .card-title { font-family: var(--font-body); font-size: 1em; font-weight: 600; line-height: 1.75; letter-spacing: inherit; }
+.md li > .card.group:first-child .card.group .card.group:not(li > .card) > .card-head .card-title { font-weight: 500; }
+.md li > .card.group:first-child .card.group:not(li > .card) > .card-head .tri { font-size: inherit; }
+.md li > .card.group:first-child .card.group:not(li > .card) > .card-summary, .md li > .card.group:first-child .card.group:not(li > .card) > .card-body { margin-top: 2px; }
+/* R120：清單裡的群組標題（含裡面往下疊的）加一條淡底線——和內文連結同一款（R104），標示這一項是模組、點得開；滑過底線變主色 */
+.md li > .card.group:first-child > .card-head .card-title,
+.md li > .card.group:first-child .card.group:not(li > .card) > .card-head .card-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--accent-line); }
+.md li > .card.group:first-child > .card-head .card-title:hover,
+.md li > .card.group:first-child .card.group:not(li > .card) > .card-head .card-title:hover { text-decoration-color: var(--accent); }
 /* 1.3.2（R52）：群組縮排的摘要不用次要色——群組是頁面的一節，字色要和一般內文相同 */
-.md li > .card.group:first-child { margin: .3em 0 .45em; }
 
 /* 行內晶片（段落中的 [[連結]]） */
 .chip { display: inline-flex; align-items: center; vertical-align: baseline; border: 1px solid var(--accent-line); background: var(--accent-soft); border-radius: 6px; line-height: 1.3; margin: 0 1px; max-width: 100%; }
@@ -302,10 +358,35 @@ svg { display: block; }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
 .md p { margin: 0 0 .9em; }
-.md h1, .md h2, .md h3, .md h4 { font-family: var(--font-title); line-height: 1.35; margin: 1.4em 0 .5em; font-weight: 600; text-wrap: balance; }
-.md h1 { font-size: 1.45em; } .md h2 { font-size: 1.28em; } .md h3 { font-size: 1.12em; } .md h4 { font-size: 1em; }
+/* R121：內文的 # 標題和群組標題同一套語言——黑體 600、字階照群組（#／## 20px＝一區、### 17px＝第二層、#### 以下 16px＝第三層），
+   旁邊一條只有標題那麼高的短線，標題縮排一格；它只是標題、沒有範圍，線不往下拉。
+   短線的高度與縮排都照收合的群組量出來的像素（群組的卡片 30px 高、線從 6.4 到 26；縮排以 16px 的 em 算），讓兩者排在一起分不出差別：
+   和收合的群組只差：沒有箭頭、沒有（N 項）、滑過沒有工具列。
+   R122：字階跟著「在哪一層」走，和群組一樣，不是跟著 # 的數量——直接在頁面內文裡＝一區（20px、3px 線、縮排 22.4px、上下 28／10），
+   被一張卡片包住＝17px、1.5px、17.6px，再往下＝16px、1px、16px。#／##／### 都算這一層的頂級標題（## 是摘要／內文的結構記號、# 是篇名，
+   寫在內文裡就是頂級），#### 低一級，#####／###### 再低一級（500）。同一層的標題和模組一樣大、一樣的線，差別只剩模組有箭頭 */
+.md :is(h1, h2, h3, h4, h5, h6) { font-family: var(--font-body); font-weight: 600; line-height: 1.35; margin: 20px 0 8px; position: relative; letter-spacing: inherit; text-wrap: balance; }
+.md :is(h1, h2, h3, h4, h5, h6)::before { content: ""; position: absolute; left: 0; top: .17em; bottom: .03em; width: var(--hb-w); border-radius: 2px; background: var(--accent); opacity: var(--hb-a); }
+/* 第二層（被一張卡片包住；也是預設） */
+.md :is(h1, h2, h3) { font-size: 17px; padding-left: 17.6px; --hb-w: 1.5px; --hb-a: .55; }
+.md h4 { font-size: 16px; padding-left: 16px; --hb-w: 1px; --hb-a: .45; }
+.md :is(h5, h6) { font-size: 16px; padding-left: 16px; --hb-w: 1px; --hb-a: .45; font-weight: 500; }
+/* 一區（直接在頁面內文裡、沒被卡片包住）；20px 標題的短線對齊收合一區量出的像素 */
+.root-body :is(h1, h2, h3):not(.card *) { font-size: 20px; padding-left: 22.4px; margin: 28px 0 10px; --hb-w: 3px; --hb-a: 1; }
+.root-body :is(h1, h2, h3):not(.card *)::before { top: .25em; bottom: .12em; }
+.root-body h4:not(.card *) { font-size: 17px; padding-left: 17.6px; --hb-w: 1.5px; --hb-a: .55; }
+.root-body :is(h5, h6):not(.card *) { font-size: 16px; padding-left: 16px; --hb-w: 1px; --hb-a: .45; font-weight: 600; }
+/* 第三層以下（被兩張卡片包住） */
+.card .card :is(h1, h2, h3) { font-size: 16px; padding-left: 16px; --hb-w: 1px; --hb-a: .45; }
+.card .card :is(h4, h5, h6) { font-size: 16px; padding-left: 16px; --hb-w: 1px; --hb-a: .45; font-weight: 500; }
+/* 清單項目裡的模組（R115 項目式，標題 16px）裡面的標題：照 R119① 的階梯，從它往下疊 */
+.md li > .card.group:first-child :is(h1, h2, h3) { font-size: 16px; padding-left: 16px; --hb-w: 1px; --hb-a: .45; font-weight: 600; margin: 10px 0 6px; }
+.md li > .card.group:first-child :is(h4, h5, h6) { font-size: 16px; padding-left: 16px; --hb-w: 1px; --hb-a: .45; font-weight: 500; margin: 10px 0 6px; }
+/* 展開的一區後面接標題，和接下一區一樣留 52px（R118 的對稱）；區域開頭的標題不留上邊距（.md > :first-child 的特異性不夠蓋過上面的規則） */
+.root > .root-body > .card.group:not([data-mode="1"]) + :is(h1, h2, h3), .root > .root-body > .card.group:not([data-mode="1"]) + p.wy-sp + :is(h1, h2, h3) { margin-top: 52px; }
+.md > :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
 .md ul, .md ol { padding-left: 1.6em; margin: 0 0 .9em; }
-.md li { margin: .15em 0; }
+.md li { margin: 4px 0; }   /* R104：項目間距走 4px 網格 */
 .md li > p { margin: 0 0 .3em; }
 .md li.task { list-style: none; margin-left: -1.4em; }
 .md input[type="checkbox"] { margin-right: .5em; accent-color: var(--accent); }
@@ -359,7 +440,7 @@ svg { display: block; }
 /* ===== 並排模式（R29）：左直觀、右原始碼，各自捲動，高度由 App.renderSplit 算成填滿視窗 ===== */
 .ed-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; min-height: 320px; }
 .ed-pane { min-width: 0; overflow: auto; overscroll-behavior: contain; }
-.ed-left > .wy-doc { min-height: 100%; box-sizing: border-box; }
+.ed-left > .root { min-height: 100%; box-sizing: border-box; }
 .ed-right > textarea { height: 100%; min-height: 100%; resize: none; box-sizing: border-box; display: block; }
 @media (max-width: 820px) { .ed-split { grid-template-columns: 1fr; height: auto !important; } .ed-pane { max-height: 55vh; } .ed-right > textarea { min-height: 45vh; } }
 
@@ -372,7 +453,7 @@ svg { display: block; }
 .crumbs .parents { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 6px; }
 .crumbs .parents .lbl { color: var(--ink-3); }
 .crumbs .parents .crumb { border: 1px solid var(--line); background: var(--card); }
-.root-meta .date { color: var(--ink-2); }
+.root-meta .date { color: var(--ink); }
 .root-meta .tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .tag { font-size: 12px; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 999px; padding: 0 8px; text-decoration: none; line-height: 1.6; }
 .tag:hover { background: var(--accent); color: var(--accent-ink); }
@@ -402,11 +483,51 @@ mark.hl { background: #ffe58a; color: #1b2130; }
 .wy-title { display: block; width: 100%; border: 0; border-bottom: 1px solid var(--line-2); background: transparent; padding: 4px 0 8px; margin: 0 0 14px; font-family: var(--font-title); font-weight: 700; font-size: 30px; line-height: 1.3; color: var(--ink); outline: none; }
 .wy-title:focus { border-bottom-color: var(--accent-line); }
 .wy-lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-family: var(--font-mono); margin: 14px 0 4px; }
-.wy-field { min-height: 3em; padding: 8px 10px; border: 1px dashed transparent; border-radius: var(--radius-s); outline: none; }
-.wy-field:hover { border-color: var(--line-2); }
-.wy-field:focus { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
+.wy-field { position: relative; min-height: 1.6em; outline: none; border-radius: var(--radius-s); }
+.wy-field:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
+.wy-field:focus { box-shadow: inset 0 0 0 1px var(--accent-line), 0 0 0 3px var(--accent-soft); }
 .wy-field:empty::before, .wy-field:has(> p:only-child > br:only-child)::before { content: attr(data-placeholder); color: var(--ink-3); pointer-events: none; position: absolute; }
-.wy-field { position: relative; }
+body > .wy-field, .wy-doc .wy-field { min-height: 3em; padding: 8px 10px; }   /* 舊式獨立欄位（test14）維持原本的內距 */
+/* 頁面即編輯器（R100）：文章裡的區域——摘要留原本的左線，內文不加框；標題輸入框長得和 h1 一樣 */
+.root > .root-summary.wy-field { padding: 2px 6px 2px 16px; }
+.root > .root-body.wy-field { padding: 2px 6px; margin: 0 -6px; }
+.root-head > .wy-title { outline: none; border-bottom: 1px solid transparent; cursor: text; min-height: 1.3em; }
+.root-head > .wy-title:hover { border-bottom-color: var(--line-2); }
+.root-head > .wy-title:focus { border-bottom-color: var(--accent-line); }
+.root-head > .wy-title:empty::before { content: attr(data-placeholder); color: var(--ink-3); }
+.card > .card-summary.wy-field, .card > .card-body.wy-field { min-height: 1.6em; }
+/* R117：卡片前後給游標用的空段落（R113 的 <p><br></p>）不占版面——編輯和閱讀的間距一樣。
+   接在卡片／群組前後的空段落高度 0；它上方的空隙（::after）可以點，點了或用方向鍵移進去（.wy-caret，selectionchange 標的）才張開成一行。
+   膠囊（.flat）前後的空段落照舊：膠囊只有一行高，沒有空隙可以點 */
+.wy-field :is(section.wy-live, div.wy-atom):not(.flat) + p.wy-sp:not(.wy-caret),
+.wy-field p.wy-sp:has(+ :is(section.wy-live, div.wy-atom):not(.flat)):not(.wy-caret) { height: 0; min-height: 0; margin: 0; padding: 0; line-height: 0; position: relative; overflow: visible; }
+.wy-field :is(section.wy-live, div.wy-atom):not(.flat) + p.wy-sp:not(.wy-caret)::after,
+.wy-field p.wy-sp:has(+ :is(section.wy-live, div.wy-atom):not(.flat)):not(.wy-caret)::after { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; cursor: text; }
+.wy-field .card.group + p.wy-sp:not(.wy-caret)::after,
+.wy-field p.wy-sp:has(+ .card.group):not(.wy-caret)::after { top: -20px; height: 20px; }
+/* 開頭／結尾的空段落占掉 :first-child／:last-child：真正的第一個、最後一個區塊照樣去掉外側邊距（閱讀模式是 .md > :first-child／:last-child 在做）。
+   空段落用 tidy 標的 .wy-sp 認，不用 :has(> br:only-child)——:has() 不能巢狀，寫在 :has(+ …) 裡整條規則會失效 */
+.md > p.wy-sp:first-child + * { margin-top: 0; }
+.md > :has(+ p.wy-sp:last-child) { margin-bottom: 0; }
+.wy-field > p.wy-sp:first-child:not(.wy-caret)::after { top: -12px; height: 12px; }
+/* R119②：卡片裡空的摘要欄滑過或聚焦才出現——巢狀時每層一行「摘要（可留白）」太吵；要寫摘要，滑到那張卡片上就有欄位可點 */
+.card:not(:hover):not(:focus-within) > .card-summary.wy-field:empty,
+.card:not(:hover):not(:focus-within) > .card-summary.wy-field:has(> p:only-child > br:only-child) { display: none; }
+.card-title[contenteditable] { outline: none; cursor: text; min-width: 2em; }
+.card-title[contenteditable]:hover { color: var(--ink); text-decoration: underline dotted var(--line-2); }
+.card-title[contenteditable]:focus { text-decoration: underline var(--accent-line); }
+.card.wy-live:focus { outline: 2px solid var(--accent-line); outline-offset: 2px; }   /* 選取的卡片（Tab／Shift+Tab 搬移，R101） */
+.card.wy-live:focus:not(:focus-visible) { outline-color: var(--accent-line); }
+.card.wy-locked > .card-head { opacity: .8; }
+.card-tools .icon-btn.open { color: var(--ink-3); }
+.chip-edit { border: 0; background: transparent; color: var(--ink-3); font-size: 12px; padding: 0 4px; height: 24px; cursor: pointer; }
+.chip-edit:hover { color: var(--accent); }
+x-live { display: none; }
+.lock-seg button { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.lock-seg button.on { background: var(--accent); color: var(--accent-ink); }
+.ed-bar .save-state { font-size: 12px; color: var(--ink-3); margin-right: 6px; white-space: nowrap; }
+.ed-bar .save-state.ok { color: var(--ok); }
+.ed-bar .save-state.err { color: var(--danger); }
 .wy-field img { max-width: 100%; cursor: default; }
 .wy-field input[type="checkbox"] { pointer-events: auto; }
 /* 原子：模組連結（卡片／晶片）、數學式——不能在裡面打字，點一下修改 */
@@ -432,6 +553,9 @@ div.wy-math { padding: 4px 8px; }
 .wy-result:hover { background: var(--accent-soft); }
 .wy-result.on { background: var(--sel); }
 .wy-result .wy-rp { font-size: 11.5px; color: var(--ink-3); font-family: var(--font-mono); }
+.wy-result.wy-new .wy-rt { color: var(--accent); font-weight: 600; }   /* 「模組」面板：打新名字＝建立子模組（R107） */
+.wy-result[disabled] { cursor: not-allowed; }
+.wy-result.wy-new[disabled] .wy-rt { color: var(--warn); font-weight: 400; }
 .wy-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .wy-tex { width: 100%; font-family: var(--font-mono); font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--card); resize: vertical; }
 .wy-tex-preview { min-height: 1.6em; padding: 6px 10px; background: var(--card-2); border-radius: var(--radius-s); }
@@ -593,7 +717,7 @@ body.dragging .dropzone, body.dragging #main { outline: 3px dashed var(--accent-
 /* R75：手機上兩組段控把卡片標題擠成一字一行 → 卡頭換成兩列（標題整列、控制鈕第二列）；扁平維持觸碰聚焦才出現 */
 @media (max-width: 600px) {
   .card > .card-head { flex-wrap: wrap; }
-  .card:not(.flat) > .card-head > .card-tools { flex-basis: 100%; order: 9; margin: 2px 0 2px 26px; }
+  .card:not(.flat):not(.group) > .card-head > .card-tools { flex-basis: 100%; order: 9; margin: 2px 0 2px 26px; }   /* R114：群組的工具列是浮出的，不換行 */
   .card.flat > .card-head > .card-tools { display: none; }
   .card.flat:focus-within > .card-head > .card-tools { display: flex; flex-basis: 100%; order: 9; margin: 2px 0 2px 26px; opacity: 1; }
 }

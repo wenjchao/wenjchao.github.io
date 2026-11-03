@@ -107,7 +107,7 @@ await page.click('.ed-bar .mode-seg button[data-mode="source"]');   // 這些測
 await page.waitForSelector('.editor textarea');
 const ta = page.locator('.editor textarea');
 await ta.fill((await ta.inputValue()).replace('## 摘要\n', '## 摘要\n（已在瀏覽器修改）'));
-await page.click('.ed-bar >> text=儲存');
+await page.click('.ed-bar >> text=完成');   // 儲存會留在編輯器（R96），完成才關
 await page.waitForFunction(() => !document.querySelector('.editor') && document.querySelector('.root-summary')?.textContent.includes('已在瀏覽器修改'));
 assert.ok((await page.evaluate(() => window.__get('範例/第一小點.md').text)).includes('已在瀏覽器修改'));
 

@@ -25,6 +25,7 @@ const CONFIG = {
   home: ['首頁', 'index', 'README', 'readme', '使用說明'],   // 沒有指定模組時優先顯示
   pollMs: 2000,            // 資料夾／本機伺服器：檢查檔案變動的間隔
   staticPollMs: 60000,     // 靜態網站（GitHub Pages）：檢查間隔
+  fetchParallel: 16,       // HTTP 來源逐檔抓 .md 內容時同時在途的請求上限（幾千個一起 fetch 會被瀏覽器拒絕，D55）
   markdown: { gfm: true, breaks: true },   // breaks: 單一換行就換行（筆記比較直覺）
   math: true,              // $…$、$$…$$、\(…\)、\[…\] 用 KaTeX 渲染（false 就維持純文字）
   newModuleTemplate: name => `# ${name}\n\n## 摘要\n\n\n\n## 內文\n\n`,
@@ -37,12 +38,26 @@ const CONFIG = {
   showStylePicker: true,   // false 可把右上角的樣式選單藏起來（鎖定 defaultStyle）
   editorDefault: 'wysiwyg',   // 第一次進編輯器用哪種模式：'wysiwyg' 直觀編輯、'source' 原始碼（之後記住上次用的）
   rememberCards: true,        // 記住每一頁卡片的展開／收合狀態（R22）；false 就每次都照連結的預設
+  autosave: 'local',          // 頁面即編輯器（R100、D53）：'local'＝資料夾／serve.py 停止打字後自動寫回、GitHub 手動；'all'＝連 GitHub 也自動（每次都是一個 commit）；'off'＝只有 ⌘S／儲存
+  autosaveMs: 2000,           // 停止打字多久後自動存檔
 };
 
 /* ===================== Util ===================== */
 const Util = {
   esc: s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
   norm: s => String(s).normalize('NFC'),
+  /* 輸入法選字中的按鍵：Enter＝確認選字、不是換行（R106、R111）。Chrome 的 keydown 在選字中（isComposing／keyCode 229）；
+     Safari 先送 compositionend 才送 keydown，keyCode 不一定是 229——所以 Safari 選字結束後 0.5 秒內的第一個 Enter 也算（只算一次，照 ProseMirror）；
+     這時選字已經結束，連瀏覽器自己的換行也擋掉 */
+  ime(e) {
+    if (e._ime == null) {
+      e._ime = !!(e.isComposing || e.keyCode === 229);
+      if (!e._ime && e.key === 'Enter' && Util.safari && performance.now() - Util.compEnd < 500) { e._ime = true; Util.compEnd = -Infinity; e.preventDefault(); }
+    }
+    return e._ime;
+  },
+  compEnd: -Infinity,   // 最近一次選字結束的時間（App 啟動時掛 compositionend）
+  safari: /Apple Computer/.test(navigator.vendor || ''),
   ext: p => (p.split('.').pop() || '').toLowerCase(),
   isMd: p => CONFIG.mdExts.includes(Util.ext(p)),
   isImage: p => CONFIG.imageExts.includes(Util.ext(p)),
@@ -110,6 +125,7 @@ const ICON = {
   triBold: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5 19 12 7 20.5z" fill="currentColor"/></svg>',   // 群組縮排用的實心粗箭頭
   tri2: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 12.5 12 4 19z" fill="currentColor"/><path d="M12 5 20.5 12 12 19z" fill="currentColor"/></svg>',   // R84：群組縮排的全文＝兩個實心三角
   merge: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 14-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>',   // 併回（R47）
+  open: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/></svg>',   // 開啟模組（可編輯頁面的卡片標題是文字欄，R100）
 };
 
 /* ===================== Parse：把一個 .md 切成 標題／摘要／內文 ===================== */
@@ -357,7 +373,21 @@ const MD = (() => {
     },
     renderer(tok) { return `<span class="math-inline" data-raw="${Util.esc(tok.raw)}">${renderMath(tok.tex, false)}</span>`; },
   };
-  const exts = [block, inline];
+  // 互動圖：```diagram 區塊寫的是圖的知識，第一行「圖：html 的路徑」（從 notes 根目錄寫）→ 換成 iframe。
+  // 原文留在外框的 data-raw：圖從這裡讀內容，編輯器原樣寫回（和數學區塊一樣）
+  const diagramBlock = {
+    name: 'diagramBlock', level: 'block',
+    start(src) { const m = /^[ \t]{0,3}```diagram[ \t]*$/m.exec(src); return m ? m.index : undefined; },
+    tokenizer(src) { const m = /^[ \t]{0,3}```diagram[ \t]*\n([\s\S]*?)\n[ \t]{0,3}```[ \t]*(?:\n|$)/.exec(src); if (m) return { type: 'diagramBlock', raw: m[0], body: m[1] }; },
+    renderer(tok) {
+      const src = ((/^圖：(.+)$/m.exec(tok.body) || [])[1] || '').trim();
+      const ok = /^[^:?#]+\.html$/.test(src);   // 只接受相對路徑的 .html
+      const inner = ok ? `<iframe src="${Util.esc(src)}" title="互動圖" loading="lazy" allowfullscreen style="width:100%;height:600px;border:0;"></iframe>`
+                       : `<p class="note">互動圖的第一行要寫「圖：html 的路徑」（從 notes 根目錄寫）${src ? '：' + Util.esc(src) : ''}</p>`;
+      return `<div class="diagram-block" data-raw="${Util.esc(tok.raw.replace(/\n$/, ''))}">${inner}</div>\n`;
+    },
+  };
+  const exts = [block, inline, diagramBlock];
   if (CONFIG.math) exts.push(mathBlock, mathInline);
   marked.use({ gfm: CONFIG.markdown.gfm, breaks: CONFIG.markdown.breaks, extensions: exts });
   return {
@@ -377,27 +407,35 @@ const Cards = {
     const capped = cyclic || tooDeep;
     const hasSummary = !!mod.summary;
     const key = `${ctx.key}>${mod.id}#${occ}`;
+    const inline = extraClass.includes('inline-expand'), editable = !!ctx.editable;   // editable：頁面即編輯器（R100）
     const el = h('section', { class: 'card' + (extraClass ? ' ' + extraClass : '') + (ref.style === 'flat' ? ' flat' : ref.style === 'group' ? ' group' : ''), dataset: { id: mod.id, key, depth: String(ctx.depth), rail: String(((ctx.depth - 1) % 4) + 1), style: ref.style || 'card' } });
     el._ref = ref; el._parent = ctx.ancestors[ctx.ancestors.length - 1];   // 改寫連結模式時要知道連結寫在哪個模組裡
+    el.dataset.md = ref.raw || '';   // 可編輯頁面序列化時，這張卡片＝這段連結原文（活的原子）
     if (ref.index != null) el.dataset.link = String(ref.index);
+    if (editable) {   // 卡頭不能打字；摘要／內文是子模組自己的可編輯區（ensure）；膠囊就地展開的卡片只給畫面用（wy-skip）；點卡頭可選取（Tab 搬移，R101）
+      el.classList.add('wy-live'); el.contentEditable = 'false';
+      if (inline) el.classList.add('wy-skip'); else el.tabIndex = 0;
+    }
     const tri = h('button', { class: 'tri icon-btn', type: 'button', title: '切換顯示範圍：標題→摘要→全文', html: ICON.chev });
-    const title = h('a', { class: 'card-title', href: Util.hashFor(mod.id), title: mod.path, html: Util.titleHtml(ref.label || mod.title) });
+    const editTitle = editable && !inline && !ref.label && !capped;   // 按兩下卡頭標題＝改子模組的標題（R100）；連結寫了顯示文字的，改顯示文字走連結面板（✎）
+    const title = h('a', { class: 'card-title', href: Util.hashFor(mod.id), title: editTitle ? mod.path + '（點一下開啟；按兩下改標題）' : mod.path, html: Util.titleHtml(ref.label || mod.title) });
     const segBtns = [1, 2, 3].map(m => h('button', { type: 'button', dataset: { m: String(m) } }, ['標題', '摘要', '全文'][m - 1]));
-    if (!hasSummary) { segBtns[1].disabled = true; segBtns[1].title = '這個模組沒有摘要'; }
     if (capped) { segBtns[2].disabled = true; segBtns[2].title = cyclic ? '循環引用：這個模組已在上層展開' : '已達巢狀深度上限'; }
     // 外觀用和「標題／摘要／全文」一樣的段控鈕：兩個選項都看得到，目前的反白（R27）
     const styleBtns = [['card', '卡片', '卡片外觀：有框、標題粗體'], ['flat', '膠囊', '膠囊外觀：和句中的膠囊同款，像清單項目一樣平行'], ['group', '群組縮排', '群組縮排：無框，標題粗體，內容縮排在標題底下']].map(([st, label, title]) => h('button', { type: 'button', dataset: { st }, title }, label));
     const tools = h('div', { class: 'card-tools' }, h('div', { class: 'seg', role: 'group', 'aria-label': '顯示範圍' }, segBtns), h('div', { class: 'seg style-seg', role: 'group', 'aria-label': '外觀' }, styleBtns));
-    if (App.canEdit()) tools.append(h('button', { class: 'icon-btn edit', type: 'button', title: '編輯這個模組', html: ICON.pen, onclick: () => App.edit(mod.id) }));
+    if (App.canEdit()) tools.append(h('button', { class: 'icon-btn edit', type: 'button', title: editable ? '修改這個連結（模式、外觀、顯示文字）或拿掉' : '編輯這個模組', html: ICON.pen, onclick: () => editable ? App.editLink(el) : App.edit(mod.id) }));
     if (App.canEdit() && typeof App.source.remove === 'function') tools.append(h('button', { class: 'icon-btn merge', type: 'button', title: '併回：把這個模組的內容搬回這裡、刪除模組檔（R47）', html: ICON.merge, onclick: () => App.inlineCard(el, mod, ref) }));
-    el.append(h('header', { class: 'card-head' }, tri, title,
+    const count = h('span', { class: 'card-count' }, ref.style === 'group' ? Cards.countLabel(mod) : '');   // 群組縮排收合時顯示「（2 項、1 小節）」（R104）
+    const head = h('header', { class: 'card-head' }, tri, title, count,
       cyclic ? h('span', { class: 'card-badge', title: '這個模組在上層已經展開過' }, '循環引用') : null,
       (!cyclic && tooDeep) ? h('span', { class: 'card-badge' }, '深度上限') : null,
-      tools));
+      tools);
+    el.append(head);
 
     el.dataset.initStyle = ref.style || 'card';
     // R84、D48：箭頭＝顯示範圍——▸ 標題、▾ 摘要（CSS 轉 90°）、雙箭頭 全文；群組縮排用實心三角，卡片與膠囊用細箭頭
-    const setTri = () => { const m = +el.dataset.mode || 1, solid = el.dataset.style === 'group'; tri.innerHTML = m >= 3 ? (solid ? ICON.tri2 : ICON.chev2) : (solid ? ICON.triBold : ICON.chev); };
+    const setTri = () => { const m = +el.dataset.mode || 1; tri.innerHTML = m >= 3 ? ICON.chev2 : ICON.chev; count.textContent = el.dataset.style === 'group' ? Cards.countLabel(mod) : ''; };   /* R104：群組縮排也用細箭頭，不再用實心三角 */
     // 外觀：卡片 ↔ 扁平（R27）。改了會和模式一樣寫回檔案（或唯讀時記在瀏覽器）
     const setStyle = (st, initial) => {
       st = (st === 'flat' || st === 'group') ? st : 'card';
@@ -407,20 +445,67 @@ const Cards = {
       if (!initial) App.onCardStyle(el);
     };
     el._setStyle = setStyle; styleBtns.forEach(b => b.addEventListener('click', () => { if (b.dataset.st !== el.dataset.style) setStyle(b.dataset.st); }));
-    const childCtx = { ancestors: [...ctx.ancestors, mod.id], key, depth: ctx.depth + 1, basePath: Util.dirname(mod.path) };
-    let summaryEl = null, bodyEl = null, mode = 0;
-    // 沒有摘要的模組：一開始若要求「摘要」就只顯示標題；之後手動展開則直接到全文
-    const clamp = (m, initial) => { if (capped) m = Math.min(m, 2); if (m === 2 && !hasSummary) m = (initial || capped) ? 1 : 3; return m; };
-    const ensure = m => {
-      if (m >= 2 && hasSummary && !summaryEl) { summaryEl = h('div', { class: 'card-summary md', html: MD.render(mod.summary) }); Cards.hydrate(summaryEl, childCtx, mod, 'summary'); el.append(summaryEl); }
-      if (m >= 3 && !bodyEl) {
-        bodyEl = h('div', { class: 'card-body md', html: mod.body ? MD.render(mod.body) : '<p class="note">（沒有內文）</p>' });
-        Cards.hydrate(bodyEl, childCtx, mod, 'body'); el.append(bodyEl);
+    const childCtx = { ancestors: [...ctx.ancestors, mod.id], key, depth: ctx.depth + 1, basePath: Util.dirname(mod.path), editable };
+    let summaryEl = null, bodyEl = null, mode = 0, doc = null;
+    /* 可編輯頁面：這張卡片是子模組的文件（R100）——同一個模組在同一頁只有第一處可編輯（兩處同時改會互相蓋掉），其餘鎖住 */
+    const claim = () => {
+      if (!editable || doc !== null) return;
+      doc = Editor.claim(mod, el) || false;
+      if (!doc) { el.classList.add('wy-locked'); head.insertBefore(h('span', { class: 'card-badge', title: '同一個模組在這一頁的另一處已經可以編輯，這裡只能看' }, '另一處編輯中'), tools); }
+    };
+    /* 按兩下標題：連結暫時換成純文字欄位，Enter／失焦寫回（標題存在 doc.titleText，跟著文件存）；Esc 放棄 */
+    const editTitleNow = () => {
+      claim(); if (!doc || title.parentNode !== head) return;
+      const cur = doc.titleText != null ? doc.titleText : mod.title, span = h('span', { class: 'card-title editing', contenteditable: 'plaintext-only', spellcheck: 'false' }, cur);
+      let cancelled = false;
+      const done = () => {
+        if (span.parentNode !== head) return;
+        if (!cancelled) { const t = span.textContent.replace(/\s+/g, ' ').trim(); if (t && t !== (doc.titleText != null ? doc.titleText : mod.title)) { doc.titleText = t; Editor.touchDoc(doc); } }
+        title.innerHTML = Util.titleHtml(doc.titleText != null ? doc.titleText : mod.title); span.replaceWith(title);
+      };
+      span.addEventListener('keydown', e => { if (Util.ime(e)) return; if (e.key === 'Enter') { e.preventDefault(); span.blur(); } else if (e.key === 'Escape') { cancelled = true; span.blur(); } else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); span.blur(); } });
+      span.addEventListener('blur', done);
+      span.addEventListener('paste', e => { e.preventDefault(); const t = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\s+/g, ' '); document.execCommand('insertText', false, t); });
+      title.replaceWith(span); span.focus();
+      const sel = window.getSelection(), r = document.createRange(); r.selectNodeContents(span); sel.removeAllRanges(); sel.addRange(r);
+    };
+    if (editable) {
+      head.addEventListener('mousedown', e => { if (e.target.closest('button, a, [contenteditable="plaintext-only"], select, input')) return; e.preventDefault(); el.focus(); });   // 點卡頭空白處＝選取這張卡片
+      el.addEventListener('keydown', e => {   // 選取的卡片（點卡頭空白處）按 Tab／Shift+Tab＝搬進上一張卡片／搬出來（R101）
+        if (e.key !== 'Tab' || inline || e.target !== el) return;
+        e.preventDefault(); e.stopPropagation(); App.nestCard(el, !e.shiftKey);
+      });
+      if (editTitle) {   // 點一下開啟（等 260 ms 確認不是按兩下）、按兩下改標題；⌘／Ctrl＋點照瀏覽器（新分頁）
+        let navT = null;
+        title.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; e.preventDefault(); clearTimeout(navT); if (e.detail >= 2) return; navT = setTimeout(() => { App._navFrom = App.currentId; location.hash = Util.hashFor(mod.id); }, 260); });
+        title.addEventListener('dblclick', e => { e.preventDefault(); clearTimeout(navT); editTitleNow(); });
       }
+    }
+    // 沒有摘要的模組：一開始若要求「摘要」就只顯示標題；之後手動展開（三角形、膠囊循環）直接到全文（R103）；
+    // 「摘要」段控鈕也按不了（R105）——可編輯時要寫摘要就切到全文，空的摘要欄在內文上面；寫了字鈕就亮起來
+    const hasSum = () => hasSummary || !!(summaryEl && summaryEl.textContent.replace(/[\s\u200b\u00a0]/g, ''));
+    const clamp = (m, initial) => { if (capped) m = Math.min(m, 2); if (m === 2 && !hasSum()) m = (initial || capped) ? 1 : 3; return m; };
+    const syncSum = () => { const off = !hasSum() && mode !== 2; segBtns[1].disabled = off; segBtns[1].title = off ? (editable ? '這個模組沒有摘要（切到全文就能寫）' : '這個模組沒有摘要') : ''; };
+    /* 摘要／內文：鎖定時是閱讀畫面；可編輯時是子模組自己的輸入區（遞迴：裡面的卡片一樣活、一樣可編輯） */
+    const field = (part, md, cls, placeholder) => {
+      const edit = editable && doc;
+      const f = h('div', { class: cls + ' md' + (edit ? ' wy-field' : '') });
+      if (edit) { f.contentEditable = 'true'; f.spellcheck = false; f.dataset.placeholder = placeholder; }
+      f.innerHTML = md ? MD.render(md) : (edit ? '' : '<p class="note">（沒有內文）</p>');
+      if (edit) { Wysi.hydrate(f, childCtx.basePath, { ctx: childCtx, owner: mod, part }); f._doc = doc; App.wireField(f, mod, childCtx.basePath); doc.fields[part] = f; }
+      else Cards.hydrate(f, editable ? { ...childCtx, editable: false } : childCtx, mod, part);
+      return f;
+    };
+    const ensure = m => {
+      if (m < 2) return;
+      claim();
+      const edit = editable && doc;
+      if (!summaryEl && (hasSummary || (edit && m >= 3))) { summaryEl = field('summary', mod.summary, 'card-summary', '摘要（可留白）'); if (bodyEl) el.insertBefore(summaryEl, bodyEl); else el.append(summaryEl); if (edit) summaryEl.addEventListener('input', syncSum); }
+      if (m >= 3 && !bodyEl) { bodyEl = field('body', mod.body, 'card-body', '內文'); el.append(bodyEl); }
     };
     const setMode = (m, initial) => {
       m = clamp(m, initial); ensure(m); mode = m; el.dataset.mode = String(m); setTri();
-      segBtns.forEach(b => b.classList.toggle('on', +b.dataset.m === m));
+      segBtns.forEach(b => b.classList.toggle('on', +b.dataset.m === m)); syncSum();
       tri.setAttribute('aria-expanded', String(m > 1));
       if (!initial) App.onCardMode(el);   // 使用者改了 → 寫進檔案或記住（還原中會被 App._restoring 擋掉）
     };
@@ -437,6 +522,8 @@ const Cards = {
     const key = `${ctx.key}>${mod.id}#i${occ}`;
     const chip = h('span', { class: 'chip', dataset: { id: mod.id, key, init: String(ref.mode || 1) } });   // R85（1.3.37）：晶片不再分扁平樣，一律同一款膠囊
     chip._ref = ref; chip._parent = ctx.ancestors[ctx.ancestors.length - 1];   // R87：寫回時要知道連結寫在哪個模組裡
+    chip.dataset.md = ref.raw || '';   // 可編輯頁面（R100）：膠囊是活的原子，序列化寫回這段原文
+    if (ctx.editable) { chip.classList.add('wy-live'); chip.contentEditable = 'false'; }
     if (ref.index != null) chip.dataset.link = String(ref.index);
     const go = h('a', { class: 'chip-go', href: Util.hashFor(mod.id), title: mod.path, html: Util.titleHtml(ref.label || mod.title) });
     const x = h('button', { class: 'chip-x', type: 'button', title: '在這裡展開（循環：摘要→全文→收合）', html: ICON.chev });
@@ -453,7 +540,7 @@ const Cards = {
     // R88：標題／摘要／全文 段控——滑過／聚焦浮出在晶片下方，點了直接指定並寫回（受限目標按全文由 clamp 停在摘要）
     const segBtns = [1, 2, 3].map(mm => h('button', { type: 'button', dataset: { m: String(mm) } }, ['標題', '摘要', '全文'][mm - 1]));
     if (!mod.summary) { segBtns[1].disabled = true; segBtns[1].title = '這個模組沒有摘要'; }
-    chip.append(h('span', { class: 'chip-seg' }, h('span', { class: 'seg', role: 'group', 'aria-label': '顯示範圍' }, segBtns)));
+    chip.append(h('span', { class: 'chip-seg' }, h('span', { class: 'seg', role: 'group', 'aria-label': '顯示範圍' }, segBtns), ctx.editable ? h('button', { type: 'button', class: 'chip-edit', title: '修改這個連結（目標、模式、顯示文字）或拿掉', onclick: () => App.editLink(chip) }, '✎') : null));
     chip._syncSeg = () => { const m = chip._card ? +chip._card.dataset.mode : 1; segBtns.forEach(b => b.classList.toggle('on', +b.dataset.m === m)); };
     segBtns.forEach(b => b.addEventListener('click', () => { if (b.disabled) return; const mm = +b.dataset.m, cur = chip._card ? +chip._card.dataset.mode : 1; if (mm !== cur) { chip._expand(mm); App.onChipMode(chip); } }));
     chip._syncSeg();
@@ -482,12 +569,14 @@ const Cards = {
     const creatable = App.canEdit();
     const name = ref.target;
     if (block) {
-      const el = h('div', { class: 'missing-block', dataset: { target: name } }, h('span', {}, '找不到模組 ', h('code', {}, name)));
+      const el = h('div', { class: 'missing-block', dataset: { target: name, md: ref.raw || '' } }, h('span', {}, '找不到模組 ', h('code', {}, name)));
+      if (ctx.editable) { el.classList.add('wy-live'); el.contentEditable = 'false'; }
       if (creatable) el.append(h('button', { class: 'btn', type: 'button', onclick: () => App.createModule(name) }, '建立這個模組'));
       else el.append(h('span', { class: 'note' }, '（檔案還不存在）'));
       return el;
     }
-    const chip = h('span', { class: 'chip missing' + (creatable ? ' creatable' : ''), dataset: { target: name }, title: creatable ? '找不到模組，按一下建立' : '找不到模組：' + name + '.md' });
+    const chip = h('span', { class: 'chip missing' + (creatable ? ' creatable' : ''), dataset: { target: name, md: ref.raw || '' }, title: creatable ? '找不到模組，按一下建立' : '找不到模組：' + name + '.md' });
+    if (ctx.editable) { chip.classList.add('wy-live'); chip.contentEditable = 'false'; }
     const go = h('a', { class: 'chip-go', href: '#' }, ref.label || name);
     go.addEventListener('click', e => { e.preventDefault(); if (creatable && confirm(`找不到模組「${name}」，要建立 ${name}.md 嗎？`)) App.createModule(name); });
     chip.append(go);
@@ -536,6 +625,14 @@ const Cards = {
       });
     }
   },
+  /* 群組縮排收合時的提示（R104）：內文最上層的清單項目數與獨立一行的模組數，例「2 項、1 小節」；都沒有就空字串 */
+  countLabel(mod) {
+    const b = String(mod.body || '');
+    const items = (b.match(/^(?:[-*+]|\d+[.)])\s+(?!\[\[)/gm) || []).length;
+    const cards = (b.match(/^(?:(?:[-*+]|\d+[.)])\s+)?!?\[\[[^\]\n]+\]\]\s*$/gm) || []).length;
+    const parts = []; if (items) parts.push(items + ' 項'); if (cards) parts.push(cards + ' 小節');
+    return parts.length ? '（' + parts.join('、') + '）' : '';
+  },
   numberListCards(container) {
     const alpha = n => { let s = ''; while (n > 0) { n--; s = String.fromCharCode(97 + (n % 26)) + s; n = Math.floor(n / 26); } return s; };
     const roman = n => { const T = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]; let s = ''; for (const [v, r] of T) while (n >= v) { s += r; n -= v; } return s; };
@@ -580,7 +677,7 @@ const Cards = {
     }
     this.mergeTables(container);
     this.numberListCards(container);
-    TaskWriter.enable(container, owner, part);   // 核取方塊直接點、寫回檔案（R38）
+    if (!ctx.editable) TaskWriter.enable(container, owner, part);   // 核取方塊直接點、寫回檔案（R38）；可編輯時勾選是編輯的一部分（change → Editor.touch）
     // 注意：巢狀卡片的摘要／內文在上面 replaceWith 時已用「它自己的資料夾」解析過相對路徑，
     // 這裡再抓到它們會用父頁面的資料夾重算而蓋錯（HTTP 來源必回字串、蓋掉才會 404；1.1.7 修正），
     // 所以處理過的一律標記 data-hyd，外層跳過。
@@ -592,7 +689,7 @@ const Cards = {
       if (href.startsWith('#')) continue;
       let dec = href; try { dec = decodeURIComponent(href); } catch {}
       if (/\.md$/i.test(dec)) {
-        a.dataset.hyd = '1';
+        a.dataset.hyd = '1'; a.dataset.href = href;   // 原字留著：可編輯頁面序列化時寫回 x.md，不是 #/id
         const mod = Store.resolve(dec.replace(/\.md$/i, ''), ctx.basePath);
         if (mod) { a.href = Util.hashFor(mod.id); a.classList.add('mod-link'); }
       }
@@ -603,6 +700,7 @@ const Cards = {
       if (/^(https?:|data:|blob:)/i.test(src)) continue;
       img.dataset.hyd = '1';
       let dec = src; try { dec = decodeURIComponent(src); } catch {}
+      img.dataset.md = dec;   // 可編輯頁面序列化時寫回原路徑
       Store.assetUrl(dec, ctx.basePath).then(url => { if (url) img.src = url; });
     }
     for (const img of container.querySelectorAll('img')) {   // R65：預設半寬，按一下放大／縮回（只在閱讀畫面；編輯器沒跑 hydrate）
@@ -765,6 +863,37 @@ const LinkWriter = {
     if (Refs.cards(out).length !== expect) throw new Error('併回後連結數不符，已放棄');
     return out;
   },
+  /* 連結在原文裡的位置（lexer 順序 ↔ 原文候選對齊）；j 對不上就丟錯 */
+  locate(text, j, raw) {
+    const links = Refs.cards(text), cands = this.candidates(text);
+    const pos = []; let c = 0;
+    for (const l of links) { while (c < cands.length && cands[c].norm !== l.raw) c++; if (c >= cands.length) throw new Error('在原文裡找不到連結的位置'); pos.push(cands[c++]); }
+    const link = links[j], p = pos[j];
+    if (!link || !p || link.raw !== raw) throw new Error('檔案內容已經改變，這個連結對不上');
+    return { links, link, p };
+  },
+  /* 把第 j 個連結拿掉（R101）：整行只有這個連結（可帶清單記號）就整行拿掉、連同後面的空行；否則只拿掉連結本身 */
+  removeLink(text, j, raw) {
+    const { links, p } = this.locate(text, j, raw);
+    const ls = text.lastIndexOf('\n', p.start - 1) + 1; let le = text.indexOf('\n', p.end); if (le < 0) le = text.length;
+    const before = text.slice(ls, p.start), after = text.slice(p.end, le);
+    let out;
+    if (!after.trim() && /^\s*(?:[-*+]|\d+[.)])?\s*$/.test(before)) { let end = le < text.length ? le + 1 : le; if (text[end] === '\n') end++; out = text.slice(0, ls) + text.slice(end); }
+    else out = text.slice(0, p.start) + text.slice(p.end);
+    if (Refs.cards(out).length !== links.length - 1) throw new Error('拿掉連結後驗證不符，已放棄');
+    return out;
+  },
+  /* 在第 j 個連結所在的那一行後面插一個新連結（R101）：在清單項目裡就接成下一個項目，否則獨立一段 */
+  insertAfter(text, j, raw, newRaw) {
+    const { links, p } = this.locate(text, j, raw);
+    const ls = text.lastIndexOf('\n', p.start - 1) + 1; let le = text.indexOf('\n', p.end); if (le < 0) le = text.length;
+    const m = /^(\s*)([-*+]|\d+[.)])\s+/.exec(text.slice(ls, p.start));
+    const blankNext = le >= text.length || text[le + 1] === '\n' || le + 1 >= text.length;
+    const ins = m ? '\n' + m[1] + m[2] + ' ' + newRaw : '\n\n' + newRaw + (blankNext ? '' : '\n');
+    const out = text.slice(0, le) + ins + text.slice(le);
+    if (Refs.cards(out).length !== links.length + 1) throw new Error('插入連結後驗證不符，已放棄');
+    return out;
+  },
   async apply(parentId, changes) {
     const mod = Store.modules.get(parentId); if (!mod || !App.canWriteLinks()) return;
     const out = this.rewrite(mod.raw, changes);
@@ -903,9 +1032,8 @@ const Refactor = {
     if (Store.modules.has(childId)) throw new Error('已經有同名的模組：' + childId);
     const parentDir = Util.dirname(parentMod.path), childDir = parentMod.id;
     let content = String(md || '').trim();
-    if (!content) throw new Error('選取的內容是空的');
     content = this.relocate(content, parentDir, childDir);
-    const text = `# ${name}\n\n${content}\n`;
+    const text = content ? `# ${name}\n\n${content}\n` : `# ${name}\n`;   // 只抽一項、項目那行當標題時內文可以是空的（R112）
     const r = await App.source.save(childId + '.md', text);
     const nm = Parse.module(text, childId + '.md'); nm.mtime = (r && r.mtime) || Date.now();
     Store.upsert(nm); Store.reindex(); App.renderSidebar(); App.updateCache();
@@ -1255,13 +1383,31 @@ class HttpSource {
   static async detect() {
     if (!/^https?:$/.test(location.protocol)) return null;
     for (const url of ['api/modules', 'modules.json']) {
-      try { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) continue; const ct = r.headers.get('content-type') || ''; if (!/json/.test(ct) && url === 'api/modules') continue; return new HttpSource(url, this.normalize(await r.json())); } catch {}
+      // serve.py 第一次就抓帶內容的版本（?text=1，D55）：一次請求帶齊、不必逐檔抓；舊版 serve.py 忽略參數只回清單，load() 再逐檔抓。輪詢用的 url 不帶 text
+      try { const r = await fetch(url === 'api/modules' ? url + '?text=1' : url, { cache: 'no-cache' }); if (!r.ok) continue; const ct = r.headers.get('content-type') || ''; if (!/json/.test(ct) && url === 'api/modules') continue; return new HttpSource(url, this.normalize(await r.json())); } catch {}
     }
     return null;
   }
-  async text(path) { const r = await fetch(Util.encodePath(path), { cache: 'no-store' }); if (!r.ok) throw new Error(`${r.status} ${path}`); return await r.text(); }
+  /* 抓一個檔案。連線層失敗（fetch 拋 TypeError：被 reset、socket 斷掉）重試兩次（150／300 ms）——瀏覽器對同一主機最多 6 條連線、
+     HTTP/1.0 的伺服器每個請求重連，簡單的伺服器（python -m http.server）backlog 滿了就 reset；HTTP 錯誤（404 等）不重試（D55） */
+  async text(path, tries = 3) {
+    for (let k = 1; ; k++) {
+      try { const r = await fetch(Util.encodePath(path), { cache: 'no-store' }); if (!r.ok) throw new Error(`${r.status} ${path}`); return await r.text(); }
+      catch (e) { if (k >= tries || !(e instanceof TypeError)) throw e; await new Promise(res => setTimeout(res, 150 * k)); }
+    }
+  }
+  /* 逐檔抓內容（清單沒帶 text 時）：固定 CONFIG.fetchParallel 條工作線輪流抓，任何時刻在途請求不超過這個數——
+     1622 個 .md 一起 fetch 會被 Chromium 以 ERR_INSUFFICIENT_RESOURCES 拒絕、伺服器也會 reset（R102、D55）。
+     回 Map(path → text)；strict＝任一失敗就拋（初次載入），否則略過失敗的、由呼叫端下一輪重試（輪詢） */
+  async texts(mods, strict) {
+    const out = new Map(); let i = 0;
+    const worker = async () => { while (i < mods.length) { const m = mods[i++]; try { out.set(m.path, await this.text(m.path)); } catch (e) { if (strict) throw e; console.warn('讀取失敗，下一輪重試：' + m.path, e); } } };
+    await Promise.all(Array.from({ length: Math.min(CONFIG.fetchParallel || 16, mods.length) }, worker));
+    return out;
+  }
   async load() {
-    const modules = await Promise.all(this.man.modules.map(async m => { this.stamps.set(m.path, `${m.mtime || 0}:${m.size || 0}`); return { path: m.path, text: m.text != null ? m.text : await this.text(m.path), mtime: m.mtime || 0 }; }));
+    const got = await this.texts(this.man.modules.filter(m => m.text == null), true);   // serve.py 的 ?text=1 都帶了 → 這裡一個都不用抓
+    const modules = this.man.modules.map(m => { this.stamps.set(m.path, `${m.mtime || 0}:${m.size || 0}`); return { path: m.path, text: m.text != null ? m.text : got.get(m.path), mtime: m.mtime || 0 }; });
     return { modules, assets: [] };
   }
   watch(onDelta) {
@@ -1271,12 +1417,18 @@ class HttpSource {
       this.busy = true;
       try {
         const r = await fetch(this.url, { cache: 'no-cache' }); if (!r.ok) return;
-        const man = HttpSource.normalize(await r.json()); const seen = new Set(), upserts = [];
+        const man = HttpSource.normalize(await r.json()); const seen = new Set(), changed = [];
         for (const [p, info] of this.pending) if (man.generated && man.generated >= info.t) this.pending.delete(p);   // 部署已包含這筆變更
         for (const m of man.modules) {
           if (this.pending.has(m.path)) { if (!this.pending.get(m.path).removed) seen.add(m.path); continue; }   // 剛存／剛刪的：等部署跟上
           seen.add(m.path); const st = `${m.mtime || 0}:${m.size || 0}`;
-          if (this.stamps.get(m.path) !== st) { this.stamps.set(m.path, st); upserts.push({ path: m.path, text: m.text != null ? m.text : await this.text(m.path), mtime: m.mtime || 0 }); }
+          if (this.stamps.get(m.path) !== st) changed.push({ m, st });
+        }
+        // 變了的檔案一起抓（最多同時 fetchParallel 個，D55）；抓到才更新時間戳，抓失敗的下一輪再試
+        const got = await this.texts(changed.filter(c => c.m.text == null).map(c => c.m), false); const upserts = [];
+        for (const { m, st } of changed) {
+          const text = m.text != null ? m.text : got.get(m.path); if (text == null) continue;
+          this.stamps.set(m.path, st); upserts.push({ path: m.path, text, mtime: m.mtime || 0 });
         }
         const removed = [...this.stamps.keys()].filter(p => !seen.has(p) && !this.pending.has(p)); removed.forEach(p => this.stamps.delete(p));
         this.man = man;
@@ -1358,38 +1510,62 @@ const Style = {
    只用瀏覽器內建的 execCommand，不引入編輯器框架。 */
 const Wysi = {
   BLOCK: /^(P|DIV|H[1-6]|UL|OL|LI|BLOCKQUOTE|PRE|HR|TABLE|THEAD|TBODY|TR|FIGURE|SECTION|ARTICLE|HEADER|FOOTER|DL|DT|DD)$/,
-  isAtom: el => !!(el && el.classList && el.classList.contains('wy-atom')),
-  isBlockAtom: el => Wysi.isAtom(el) && el.tagName === 'DIV',
+  /* 原子：不能在裡面打字、序列化時原樣寫回 data-md 的節點——wy-atom（數學式、互動圖、沒有頁面脈絡時的 [[…]] 灰塊）
+     與 wy-live（頁面即編輯器 R100 裡活的卡片／膠囊／找不到的模組：卡頭不能打字，摘要與內文是子模組自己的可編輯區）。
+     wy-skip＝只給畫面用的附屬節點（膠囊就地展開出來的卡片），序列化跳過 */
+  isAtom: el => !!(el && el.classList && (el.classList.contains('wy-atom') || el.classList.contains('wy-live'))),
+  isBlockAtom: el => Wysi.isAtom(el) && /^(DIV|SECTION)$/.test(el.tagName),
+  isSkip: el => !!(el && el.classList && el.classList.contains('wy-skip')),
+  /* 容器裡「屬於這一層」的節點：巢狀卡片裡面的歸它自己的區域（它建立時已處理過） */
+  own: (root, el) => { const p = el.parentElement && el.parentElement.closest('.wy-live'); return !p || !root.contains(p); },
 
   /* ---------- Markdown → 可編輯 HTML ---------- */
-  field(md, basePath, placeholder) {
+  /* live＝{ ctx, owner, part }：在頁面上編輯（R100）——[[…]] 變成活的卡片／膠囊（Cards.hydrate），翻頁、就地編輯都照常；沒有 live 就變成不能動的原子 */
+  field(md, basePath, placeholder, live) {
     const el = h('div', { class: 'wy-field md', contenteditable: 'true', spellcheck: 'false', 'data-placeholder': placeholder || '' });
     el.innerHTML = MD.render(md || '');
-    this.hydrate(el, basePath);
+    this.hydrate(el, basePath, live);
     return el;
   },
-  hydrate(root, basePath) {
-    for (const ph of [...root.querySelectorAll('.mod-ph, .mod-ph-inline')]) ph.replaceWith(this.atomFromRaw(ph.dataset.raw || '', ph.classList.contains('mod-ph'), basePath));
-    for (const m of root.querySelectorAll('.math-block, .math-inline')) { m.classList.add('wy-atom', 'wy-math'); m.contentEditable = 'false'; m.dataset.md = m.dataset.raw || ''; m.title = '點一下修改數學式'; }
+  hydrate(root, basePath, live) {
+    root._basePath = basePath;
+    if (live) { root._ctx = live.ctx; root._owner = live.owner; root._part = live.part; Cards.hydrate(root, live.ctx, live.owner, live.part); }
+    else {
+      for (const ph of [...root.querySelectorAll('.mod-ph, .mod-ph-inline')]) ph.replaceWith(this.atomFromRaw(ph.dataset.raw || '', ph.classList.contains('mod-ph'), basePath));
+      Cards.mergeTables(root);   // 直觀編輯也要看到合併格，序列化才寫得回 ^^／<<（R80）
+    }
+    const own = el => this.own(root, el);
+    for (const m of root.querySelectorAll('.math-block, .math-inline')) { if (!own(m)) continue; m.classList.add('wy-atom', 'wy-math'); m.contentEditable = 'false'; m.dataset.md = m.dataset.raw || ''; m.title = '點一下修改數學式'; }
+    for (const d of root.querySelectorAll('.diagram-block')) {   // 互動圖：整塊不動、原樣寫回；圖的內容在原始碼模式改
+      if (!own(d)) continue;
+      d.classList.add('wy-atom', 'wy-diagram'); d.contentEditable = 'false'; d.dataset.md = d.dataset.raw || ''; d.title = '互動圖：圖的內容在原始碼模式裡改';
+    }
     for (const img of root.querySelectorAll('img[src]')) {
+      if (!own(img) || img.dataset.md) continue;
       const src = img.getAttribute('src') || ''; if (/^(https?:|data:|blob:)/i.test(src)) continue;
       let dec = src; try { dec = decodeURIComponent(src); } catch {}
       img.dataset.md = dec; Store.assetUrl(dec, basePath).then(url => { if (url) img.src = url; });
     }
-    for (const cb of root.querySelectorAll('input[type="checkbox"]')) { cb.disabled = false; cb.contentEditable = 'false'; }
-    for (const a of root.querySelectorAll('a[href]')) a.title = a.getAttribute('href');
-    Cards.mergeTables(root);   // 直觀編輯也要看到合併格，序列化才寫得回 ^^／<<（R80）
+    for (const cb of root.querySelectorAll('input[type="checkbox"]')) { if (!own(cb)) continue; cb.disabled = false; cb.contentEditable = 'false'; }
+    for (const a of root.querySelectorAll('a[href]')) { if (!own(a) || a.closest('.chip, .card-head')) continue; a.title = a.dataset.href || a.getAttribute('href'); }
     this.tidy(root);
   },
   /* 區塊原子前後要有可以放游標的段落，否則游標進不去；序列化時空段落會被丟掉 */
   tidy(root) {
-    const spacer = () => h('p', {}, h('br'));
-    for (const a of [...root.querySelectorAll('.wy-atom')]) {
-      if (!this.isBlockAtom(a)) continue;
-      if (!a.nextSibling || this.isBlockAtom(a.nextSibling)) a.after(spacer());
+    const spacer = () => h('p', { class: 'wy-sp' }, h('br'));   // wy-sp＝給游標用的空段落（R117 的樣式靠它認；打了字就在 selectionchange 裡拿掉）
+    const next = a => { let n = a.nextSibling; while (n && this.isSkip(n)) n = n.nextSibling; return n; };
+    for (const a of [...root.querySelectorAll('.wy-atom, .wy-live')]) {
+      if (!this.isBlockAtom(a) || this.isSkip(a) || !this.own(root, a)) continue;
+      const n = next(a);
+      if (!n || this.isBlockAtom(n)) a.after(spacer());
     }
-    if (!root.lastElementChild || this.isBlockAtom(root.lastElementChild)) root.append(spacer());
+    let last = root.lastElementChild; while (last && this.isSkip(last)) last = last.previousElementSibling;
+    if (!last || this.isBlockAtom(last)) root.append(spacer());
+    let first = root.firstChild; while (first && (first.nodeType === 3 ? !first.nodeValue.trim() : first.nodeType !== 1 || this.isSkip(first))) first = first.nextSibling;
+    if (first && first.nodeType === 1 && this.isBlockAtom(first)) root.insertBefore(spacer(), first);   // 開頭就是卡片：前面也要能打字（R113）
     if (!root.firstChild) root.append(spacer());
+    // 空的清單項目（存成「1.」再打開）要有 <br>：Safari 的空 li 沒有高度，游標進不去，只會停在記號前面（R108）
+    for (const li of root.querySelectorAll('li')) if (!li.children.length && !li.textContent.trim() && this.own(root, li)) li.replaceChildren(h('br'));
   },
   atomFromRaw(raw, block, basePath) {
     const m = /^(!?)\[\[([^\[\]\n`]+?)\]\]$/.exec(raw.trim());
@@ -1420,6 +1596,7 @@ const Wysi = {
     for (const node of container.childNodes) {
       if (node.nodeType === 3) { if (node.nodeValue.trim() || run.length) run.push(node); continue; }
       if (node.nodeType !== 1) continue;
+      if (this.isSkip(node) || node.tagName === 'X-LIVE') continue;   // 膠囊就地展開的卡片、復原快照的標記：不是內容
       if (this.isBlockAtom(node) || node.tagName === 'IMG' && !run.length) { flush(); out.push(this.isBlockAtom(node) ? node.dataset.md : this.img(node)); continue; }
       if (!this.BLOCK.test(node.tagName) || (node.tagName === 'DIV' && !this.hasBlockChild(node) && !this.isBlockAtom(node))) {
         if (node.tagName === 'DIV') { flush(); const t = this.inline(node); if (t.trim()) out.push(this.protectLines(t)); continue; }   // contenteditable 的 <div> = 一段
@@ -1436,7 +1613,7 @@ const Wysi = {
   block(el) {
     const tag = el.tagName;
     if (/^H[1-6]$/.test(tag)) { const t = this.inline(el).replace(/\s*\n\s*/g, ' ').trim(); return t ? '#'.repeat(+tag[1]) + ' ' + t : null; }
-    if (tag === 'P') { const t = this.inline(el); return t.trim() ? this.protectLines(t) : null; }
+    if (tag === 'P') { if (this.hasBlockChild(el)) { const parts = this.blocks(el); return parts.length ? parts.join('\n\n') : null; } const t = this.inline(el); return t.trim() ? this.protectLines(t) : null; }   // 含區塊的 <p>（瀏覽器把新清單塞進段落裡）當容器處理（R96）
     if (tag === 'DIV' || tag === 'SECTION' || tag === 'ARTICLE' || tag === 'FIGURE' || tag === 'HEADER' || tag === 'FOOTER' || tag === 'DL' || tag === 'DD' || tag === 'DT') { const parts = this.blocks(el); return parts.length ? parts.join('\n\n') : null; }
     if (tag === 'UL' || tag === 'OL') return this.list(el);
     if (tag === 'BLOCKQUOTE') { const parts = this.blocks(el); return parts.length ? parts.join('\n\n').split('\n').map(l => ('> ' + l).replace(/\s+$/, '')).join('\n') : null; }
@@ -1455,17 +1632,17 @@ const Wysi = {
   preText(el) {
     let s = '';
     const walk = n => { for (const c of n.childNodes) { if (c.nodeType === 3) s += c.nodeValue; else if (c.nodeType === 1) { if (c.tagName === 'BR') s += '\n'; else { if (this.BLOCK.test(c.tagName) && s && !s.endsWith('\n')) s += '\n'; walk(c); if (this.BLOCK.test(c.tagName) && !s.endsWith('\n')) s += '\n'; } } } };
-    walk(el); return s.replace(/\u00a0/g, ' ');
+    walk(el); return s.replace(/\u200b/g, '').replace(/\u00a0/g, ' ');
   },
   list(el, indent = '') {
     const ordered = el.tagName === 'OL'; let n = parseInt(el.getAttribute('start') || '1', 10) || 1;
-    const loose = [...el.children].some(li => li.tagName === 'LI' && li.querySelector(':scope > p'));   // 原檔項目之間有空行（marked 的 loose list）→ 照樣留空行
-    const lines = [];
-    for (const li of el.children) {
-      if (li.tagName === 'UL' || li.tagName === 'OL') { lines.push(this.list(li, indent + '  ')); continue; }   // 有些瀏覽器把巢狀清單直接放在 ul 底下
+    const loose = [...el.children].some(li => li.tagName === 'LI' && [...li.children].some(c => c.tagName === 'P' && (c.textContent.replace(/[\s\u200b]/g, '') || c.querySelector('img, input, .wy-atom, .wy-live'))));   // 原檔項目之間有空行（marked 的 loose list）→ 照樣留空行；卡片後面給游標用的空段落不算（R112）
+    const lines = []; let lastPad = '  ';
+    for (const li of this.listItems(el)) {
+      if (li.tagName === 'UL' || li.tagName === 'OL') { lines.push(this.list(li, indent + lastPad)); continue; }   // 瀏覽器縮排出來的巢狀清單是上一項的兄弟節點：縮到上一項的內容欄（- 底下 2 格、1. 底下 3 格，R96）
       if (li.tagName !== 'LI') continue;
       if (loose && lines.length) lines.push('');
-      const marker = ordered ? `${n++}. ` : '- ', pad = ' '.repeat(marker.length);
+      const marker = ordered ? `${n++}. ` : '- ', pad = ' '.repeat(marker.length); lastPad = pad;
       let check = '';
       const cb = li.querySelector(':scope > input[type="checkbox"], :scope > p > input[type="checkbox"]');
       if (cb && this.isFirstContent(cb, li)) check = cb.checked ? '[x] ' : '[ ] ';
@@ -1474,7 +1651,7 @@ const Wysi = {
       const head = indent + marker + check + first.split('\n').join('\n' + indent + pad);
       lines.push(head.replace(/\s+$/, ''));
       for (const p of parts) {
-        if (this.isListMd(p)) lines.push(p.split('\n').map(l => indent + pad + l).join('\n'));
+        if (this.isListMd(p)) lines.push(p.split('\n').map(l => l ? indent + pad + l : l).join('\n'));   // 鬆散子清單的空行不補空格
         else if (!loose && /^(>|```|~~~|#{1,6} |---$)/.test(p)) lines.push(p.split('\n').map(l => l ? indent + pad + l : l).join('\n'));   // 緊湊清單裡的引言、程式碼、標題可直接接在項目下
         else lines.push('', p.split('\n').map(l => l ? indent + pad + l : l).join('\n'));
       }
@@ -1514,6 +1691,7 @@ const Wysi = {
     for (const c of el.childNodes) {
       if (c.nodeType === 3) { s += this.text(c.nodeValue, c); continue; }
       if (c.nodeType !== 1) continue;
+      if (this.isSkip(c) || c.tagName === 'X-LIVE') continue;
       const tag = c.tagName, st = c.style || {};
       if (this.isAtom(c)) { s += this.isBlockAtom(c) ? `\n\n${c.dataset.md}\n\n` : c.dataset.md; continue; }
       if (tag === 'BR') { s += '\n'; continue; }
@@ -1525,10 +1703,10 @@ const Wysi = {
       if (tag === 'EM' || tag === 'I' || (tag === 'SPAN' && st.fontStyle === 'italic')) { s += this.wrap('*', inner()); continue; }
       if (tag === 'DEL' || tag === 'S' || tag === 'STRIKE' || (tag === 'SPAN' && /line-through/.test(st.textDecorationLine || st.textDecoration))) { s += this.wrap('~~', inner()); continue; }
       if (tag === 'U' || (tag === 'SPAN' && /underline/.test(st.textDecorationLine || st.textDecoration))) { s += this.tagWrap('u', inner()); continue; }
-      if (tag === 'MARK') { s += this.tagWrap('mark', inner()); continue; }
+      if (tag === 'MARK') { s += c.classList.contains('hl') ? inner() : this.tagWrap('mark', inner()); continue; }   // 搜尋高亮（R39）只是畫面，不寫回
       if (tag === 'SUP' || tag === 'SUB' || tag === 'KBD') { s += this.tagWrap(tag.toLowerCase(), inner()); continue; }
       if (tag === 'CODE') { const t = this.preText(c).replace(/\n/g, ' '); if (!t) continue; const run = Math.max(0, ...(t.match(/`+/g) || []).map(x => x.length)); const f = '`'.repeat(run + 1); s += `${f}${/^`|`$/.test(t) ? ' ' + t + ' ' : t}${f}`; continue; }
-      if (tag === 'A') { const href = c.getAttribute('href') || ''; const t = inner().trim(); if (!href) { s += t; continue; } s += (!t || t === href) ? href : `[${t}](${href})`; continue; }
+      if (tag === 'A') { const href = c.dataset.href || c.getAttribute('href') || '';   /* 閱讀畫面把 x.md 改寫成 #/id（Cards.hydrate 把原字留在 data-href） */ const t = inner().trim(); if (!href) { s += t; continue; } s += (!t || t === href) ? href : `[${t}](${href})`; continue; }
       if (this.BLOCK.test(tag)) { const md = this.block(c); if (md) s += (s && !s.endsWith('\n') ? '\n' : '') + md + '\n'; continue; }
       s += inner();   // span、font 與其他：透明
     }
@@ -1544,7 +1722,7 @@ const Wysi = {
   /* 文字：壓掉多餘空白、把會被當成語法的字元加上反斜線 */
   text(t, node) {
     if (node && node.parentElement && node.parentElement.closest('pre, code')) return t;
-    t = t.replace(/\u00a0/g, ' ').replace(/[ \t\r\n]+/g, ' ');
+    t = t.replace(/\u200b/g, '').replace(/\u00a0/g, ' ').replace(/[ \t\r\n]+/g, ' ');   // \u200b：行內自動格式留下的游標落點（R96）
     return t.replace(/[\\`*\[\]$]/g, '\\$&').replace(/~~/g, '\\~\\~').replace(/(^|[^\w])_/g, '$1\\_').replace(/_(?=[^\w]|$)/g, '\\_').replace(/<(?=[a-zA-Z\/!])/g, '\\<');
   },
   /* 段落裡每一行的開頭若像標題、清單、引言、分隔線等區塊語法，補上反斜線（原子寫出的 [[…]]、$$ 行不碰） */
@@ -1587,7 +1765,7 @@ const Wysi = {
   insertBlockNode(field, node) {
     const blk = this.currentBlock(field);
     if (blk && blk.parentNode === field) {
-      if (!blk.textContent.trim() && !blk.querySelector('img, .wy-atom')) blk.replaceWith(node); else blk.after(node);
+      if (!blk.textContent.trim() && !blk.querySelector('img, .wy-atom, .wy-live')) blk.replaceWith(node); else blk.after(node);
     } else field.append(node);
     const p = h('p', {}, h('br')); node.after(p);
     const sel = window.getSelection(), r = document.createRange(); r.setStart(p, 0); r.collapse(true); sel.removeAllRanges(); sel.addRange(r);
@@ -1597,135 +1775,600 @@ const Wysi = {
     const sel = window.getSelection(); if (!sel.rangeCount || !sel.isCollapsed) return false;
     const blk = this.currentBlock(field); if (!blk || !/^(P|DIV)$/.test(blk.tagName)) return false;
     const r = sel.getRangeAt(0); const pre = document.createRange(); pre.setStart(blk, 0); pre.setEnd(r.startContainer, r.startOffset);
-    const before = pre.toString().replace(/\u00a0/g, ' ');
-    const m = /^(-|\*|\+|1\.|#|##|###|>|\[\]|\[ \])\s$/.exec(before); if (!m) return false;
+    const before = pre.toString().replace(/\u00a0/g, ' ').replace(/\u200b/g, '');
+    const m = /^(-|\*|\+|\d+\.|#|##|###|>|\[\]|\[ \])\s$/.exec(before); if (!m) return false;
     sel.removeAllRanges(); sel.addRange(pre); this.exec('delete');
     const k = m[1];
     if (k === '-' || k === '*' || k === '+') this.exec('insertUnorderedList');
-    else if (k === '1.') this.exec('insertOrderedList');
+    else if (/^\d+\.$/.test(k)) {   // 「2. 」也算：清單從那個號碼開始（R96）
+      this.exec('insertOrderedList');
+      const n = parseInt(k, 10), li = this.inList(field), ol = li && li.parentElement;
+      if (ol && ol.tagName === 'OL' && n > 1 && ol.children.length === 1) ol.setAttribute('start', String(n));
+    }
     else if (k === '>') this.exec('formatBlock', 'blockquote');
     else if (k[0] === '#') this.exec('formatBlock', 'h' + (k.length + 1));
     else if (k[0] === '[') { this.exec('insertUnorderedList'); const li = this.inList(field); if (li) li.prepend(h('input', { type: 'checkbox', contenteditable: 'false' }), ' '); }
+    this.unwrapLists(field);   // 瀏覽器會把新清單塞進游標所在的 <p>，拆出來（R96）
     return true;
   },
   placeCaretAtEnd(el) { const sel = window.getSelection(), r = document.createRange(); r.selectNodeContents(el); r.collapse(false); sel.removeAllRanges(); sel.addRange(r); el.focus(); },
+
+  /* ---------- 清單修正（R96） ----------
+     Chrome／Safari 會把 execCommand 建出來的清單塞進游標所在的 <p>（或 <div>）裡：<p><ul>…</ul></p>。
+     序列化會把這種 <p> 當一般段落（記號被跳脫成 \-、縮排被砍掉），空項目按 Enter 也跳不出清單——建完就拆出來。
+     拆出來後若前面緊鄰同種清單就併進去：Markdown 裡兩個相鄰的同種清單本來就是同一個。 */
+  unwrapLists(field) {
+    this.keepCaret(() => {
+      for (const list of [...field.querySelectorAll('ul, ol')]) {
+        const p = list.parentElement;
+        if (!p || p === field || !/^(P|DIV|H[1-6])$/.test(p.tagName) || this.isAtom(p) || !this.own(field, list)) continue;   // 巢狀卡片裡的清單歸它自己的區域
+        const kids = [...p.childNodes], at = kids.indexOf(list);
+        const meaningful = n => n.nodeType === 3 ? !!n.nodeValue.replace(/[\s​]/g, '') : n.tagName !== 'BR';
+        const before = kids.slice(0, at).some(meaningful), after = kids.slice(at + 1);
+        p.after(list);
+        if (after.some(meaningful)) { const q = document.createElement(p.tagName); q.append(...after); list.after(q); } else after.forEach(n => n.remove());
+        if (!before) p.remove();
+        const prev = list.previousElementSibling;
+        if (prev && prev.tagName === list.tagName && !this.isAtom(prev) && !list.hasAttribute('start')) { prev.append(...list.childNodes); list.remove(); }
+      }
+    });
+  },
+  /* 搬動節點時游標會掉出去（Range 跟著被移除的節點收合）：先記住文字節點與位移，搬完放回去 */
+  keepCaret(fn) {
+    const sel = window.getSelection(); const n = sel && sel.rangeCount ? sel.anchorNode : null, o = n ? sel.anchorOffset : 0;
+    fn();
+    if (n && n.isConnected) { try { sel.collapse(n, Math.min(o, n.nodeType === 3 ? n.nodeValue.length : n.childNodes.length)); } catch {} }
+  },
+  /* 清單的項目：直接掉在 <ul>／<ol> 裡、不在 <li> 的內容（Safari 輸入法在空項目裡選字後會這樣，R111）當成一項，存檔才不會丟字 */
+  listItems(el) {
+    const out = []; let stray = null;
+    for (const c of el.childNodes) {
+      if (c.nodeType === 1 && /^(LI|UL|OL)$/.test(c.tagName)) { out.push(c); stray = null; continue; }
+      if (c.nodeType === 3 ? !c.nodeValue.replace(/[\s\u200b]/g, '') : c.nodeType !== 1) continue;
+      if (!stray) { stray = document.createElement('li'); out.push(stray); }
+      stray.append(c.cloneNode(true));
+    }
+    return out;
+  },
+  /* 把直接掉在清單裡的內容收回 <li>（R111）：前面是空項目就放進它，否則新開一項；游標跟著字走。回傳有沒有改 */
+  healLists(field) {
+    let changed = false;
+    this.keepCaret(() => {
+      for (const list of field.querySelectorAll('ul, ol')) {
+        if (!this.own(field, list)) continue;
+        for (const c of [...list.childNodes]) {
+          if (c.nodeType === 1 && /^(LI|UL|OL)$/.test(c.tagName)) continue;
+          if (c.nodeType === 3 ? !c.nodeValue.replace(/[\s\u200b]/g, '') : c.nodeType !== 1) continue;
+          let li = c.previousSibling; while (li && li.nodeType === 3 && !li.nodeValue.trim()) li = li.previousSibling;
+          if (!(li && li.nodeType === 1 && li.tagName === 'LI' && (li._healed || (!li.textContent.trim() && !li.querySelector('img, input, .wy-atom, .wy-live, ul, ol'))))) { li = document.createElement('li'); c.before(li); }
+          if (!li._healed) { li.querySelectorAll(':scope > br').forEach(b => b.remove()); li._healed = true; }
+          li.append(c); changed = true;
+        }
+        for (const li of list.children) delete li._healed;
+      }
+    });
+    return changed;
+  },
+  /* 游標是否在 el 的最前面（前面沒有任何字、圖、原子、核取方塊） */
+  caretAtStart(el) {
+    const sel = window.getSelection(); if (!sel || !sel.rangeCount || !sel.isCollapsed) return false;
+    const r = document.createRange(); r.setStart(el, 0);
+    try { r.setEnd(sel.anchorNode, sel.anchorOffset); } catch { return false; }
+    if (r.toString().replace(/[\s​ ]/g, '')) return false;
+    return !r.cloneContents().querySelector('img, .wy-atom, .wy-live, input, li');
+  },
+  /* 項目開頭按 Backspace（R96）：巢狀項目退回上一層（後面的同層項目變成它的子項目）；頂層項目變成段落、清單在這裡斷開。
+     兩種巢狀結構都處理：marked 的 <li>a<ul><li>b</li></ul></li>、瀏覽器縮排出來的 <ul><li>a</li><ul><li>b</li></ul></ul> */
+  outdentItem(field, li) {
+    const list = li.parentElement; if (!list || !/^(UL|OL)$/.test(list.tagName)) return;
+    const sel = window.getSelection(); const an = sel && sel.rangeCount ? sel.anchorNode : null, ao = an ? sel.anchorOffset : 0;
+    const after = []; for (let n = li.nextSibling; n; n = n.nextSibling) after.push(n);
+    const outer = list.parentElement, isList = n => n && n.nodeType === 1 && /^(UL|OL)$/.test(n.tagName);
+    let target = li;
+    if (isList(outer) || (outer && outer.tagName === 'LI')) {
+      (isList(outer) ? list : outer).after(li);
+      if (after.length) { const nl = document.createElement(list.tagName); nl.append(...after); li.append(nl); }
+      if (!list.children.length) list.remove();
+    } else {
+      const p = document.createElement('p'); target = p;
+      while (li.firstChild && !isList(li.firstChild)) p.append(li.firstChild);
+      const rest = [...li.childNodes];   // 自己底下的子清單接在段落後面
+      if (after.length && isList(after[0])) rest.push(after.shift());
+      const idx = [...list.children].indexOf(li);
+      list.after(p); let last = p; for (const r of rest) { last.after(r); last = r; }
+      if (after.length) {
+        const nl = document.createElement(list.tagName); nl.append(...after);
+        if (list.tagName === 'OL') nl.setAttribute('start', String((parseInt(list.getAttribute('start') || '1', 10) || 1) + idx + 1));
+        last.after(nl);
+      }
+      li.remove(); if (!list.children.length) list.remove();
+      if (!p.firstChild) p.append(document.createElement('br'));
+    }
+    if (an && an.isConnected && field.contains(an)) { try { sel.collapse(an, ao); return; } catch {} }
+    sel.collapse(target, 0);
+  },
+  /* 貼上文字（R96）：當 Markdown 解析——清單、粗體、[[模組]]、數學式都變成對應的格式；在程式碼區塊與表格格子裡維持純文字 */
+  pasteText(field, text, basePath) {
+    text = text.replace(/\r\n?/g, '\n');
+    const sel = window.getSelection(); if (!sel || !sel.rangeCount) return;
+    let n = sel.anchorNode; if (n && n.nodeType === 3) n = n.parentNode;
+    const plain = n && n.closest && n.closest('pre, code, td, th');
+    if (plain || !/[\n*_`~#>\[\]$!|\\<-]/.test(text)) { this.exec('insertText', text); return; }
+    const tmp = h('div', { html: MD.render(text) }); this.hydrate(tmp, basePath, field._ctx ? { ctx: field._ctx, owner: null, part: field._part } : null);   // 頁面上：貼進來的 [[…]] 也是活的卡片（R100）
+    const nodes = [...tmp.childNodes].filter(x => x.nodeType === 1 || (x.nodeType === 3 && x.nodeValue.trim()));
+    if (!nodes.length) return;
+    const single = nodes.length === 1 && nodes[0].nodeType === 1 && nodes[0].tagName === 'P' && !this.hasBlockChild(nodes[0]);
+    if (single) { this.exec('insertHTML', nodes[0].innerHTML); return; }   // 一段行內內容：接在游標處
+    const li = this.inList(field);
+    let anchor = li || this.currentBlock(field);
+    if (anchor && !field.contains(anchor)) anchor = null;
+    const empty = el => !el.textContent.replace(/[\s​]/g, '') && !el.querySelector('img, .wy-atom, .wy-live, input');
+    if (li && nodes.length === 1 && /^(UL|OL)$/.test(nodes[0].tagName)) {   // 在清單項目裡貼清單：併入同一個清單
+      const items = [...nodes[0].childNodes].filter(x => x.nodeType === 1);
+      if (empty(li)) li.replaceWith(...items); else li.after(...items);
+      this.caretEnd(items[items.length - 1]); return;
+    }
+    if (!anchor) field.append(...nodes);
+    else if (empty(anchor)) anchor.replaceWith(...nodes);
+    else anchor.after(...nodes);
+    this.tidy(field);
+    this.caretEnd(nodes[nodes.length - 1]);
+  },
+  /* Ctrl／⌘+Enter（R98，照 Notion）：核取清單項目＝勾／取消勾選；其他清單項目＝跳出整個清單、接一個新段落；不在清單裡＝在目前區塊後面接新段落 */
+  ctrlEnter(field) {
+    const li = this.inList(field);
+    if (li) {
+      const cb = li.querySelector(':scope > input[type="checkbox"], :scope > p:first-child > input[type="checkbox"]');
+      if (cb) { cb.checked = !cb.checked; cb.toggleAttribute('checked', cb.checked); return true; }
+    }
+    let top = li || this.currentBlock(field);
+    while (top && top.parentNode && top.parentNode !== field) top = top.parentNode;   // 最外層的區塊（整個清單）
+    const p = h('p', {}, h('br'));
+    if (top && top.parentNode === field) top.after(p); else field.append(p);
+    window.getSelection().collapse(p, 0);
+    return true;
+  },
+  /* 清單項目裡按 Enter（R99，照 Notion）：一律產生下一項——鬆散清單（項目之間有空行，瀏覽器把文字包成 <p>，原生 Enter 只會在同一項裡多一段）、
+     核取清單（下一項也帶未勾的方塊）都一樣；游標後面的字搬到新項目；項目有子清單時，游標在尾端＝新項目變成第一個子項、否則子清單跟著搬到新項目；
+     空項目＝退一層／跳出清單。 */
+  enterInList(field, li) {
+    const sel = window.getSelection(); if (!sel || !sel.rangeCount || !sel.isCollapsed) return false;
+    const isList = n => n && n.nodeType === 1 && /^(UL|OL)$/.test(n.tagName);
+    const clean = t => t.replace(/[\s​ ]/g, '');
+    const cbSel = ':scope > input[type="checkbox"], :scope > p:first-child > input[type="checkbox"]';
+    const cb = li.querySelector(cbSel);
+    if (!clean(li.textContent) && !li.querySelector('img, .wy-atom, .wy-live') && ![...li.children].some(isList)) {   // 空項目：退一層／跳出
+      if (cb) cb.remove();
+      this.outdentItem(field, li); return true;
+    }
+    const r0 = sel.getRangeAt(0);
+    let n = r0.startContainer; if (n.nodeType === 3) n = n.parentNode;
+    const p = n.closest && n.closest('p'); const host = p && p.parentElement === li ? p : li;   // 鬆散清單：文字在 li > p 裡
+    const kids = [...host.childNodes], firstSub = kids.find(isList);
+    const r = document.createRange(); r.setStart(r0.startContainer, r0.startOffset); r.setEnd(host, firstSub ? kids.indexOf(firstSub) : kids.length);
+    const tail = r.extractContents();
+    if (!host.hasChildNodes()) host.append(document.createElement('br'));
+    const nli = document.createElement('li'), box = host === li ? nli : document.createElement('p');
+    if (box !== nli) nli.append(box);
+    if (cb) box.append(h('input', { type: 'checkbox', contenteditable: 'false' }), ' ');
+    box.append(tail);
+    const emptyTail = !clean(box.textContent) && !box.querySelector('img, .wy-atom, .wy-live');
+    if (emptyTail && !box.querySelector('br')) box.append(document.createElement('br'));
+    const subs = [...li.children].filter(isList);
+    if (subs.length && emptyTail) subs[0].prepend(nli);   // 尾端 Enter、底下有子項：新項目當第一個子項
+    else { li.after(nli); if (subs.length) nli.append(...subs); }   // 中間切開：後半段連同子清單搬到新項目
+    sel.collapse(box, cb ? 2 : 0);
+    return true;
+  },
+  caretEnd(node) {
+    while (node.nodeType === 1 && /^(UL|OL)$/.test(node.tagName) && node.lastElementChild) node = node.lastElementChild;
+    const sel = window.getSelection(), r = document.createRange();
+    if (node.nodeType !== 1 || this.isBlockAtom(node) || /^(HR|IMG|TABLE)$/.test(node.tagName)) r.setStartAfter(node); else r.selectNodeContents(node);
+    r.collapse(false); sel.removeAllRanges(); sel.addRange(r);
+  },
+  /* 行內自動格式（R96）：打完 **粗體**、*斜體*、`程式碼`、~~刪除~~ 的最後一個記號，馬上變成對應格式；
+     格式後面補一個零寬空白讓游標落在格式外面（存檔時去掉） */
+  INLINE_RULES: [[/\*\*([^*\n]+?)\*\*$/, 'strong'], [/~~([^~\n]+?)~~$/, 'del'], [/`([^`\n]+?)`$/, 'code'], [/\*([^*\n]+?)\*$/, 'em']],
+  inlineAutoformat(field) {
+    const sel = window.getSelection(); if (!sel || !sel.rangeCount || !sel.isCollapsed) return false;
+    const node = sel.anchorNode, off = sel.anchorOffset;
+    if (!node || node.nodeType !== 3 || !field.contains(node)) return false;
+    const el = node.parentElement; if (!el || el.closest('pre, code, .wy-atom, strong, em, del')) return false;
+    const before = node.nodeValue.slice(0, off);
+    for (const [re, tag] of this.INLINE_RULES) {
+      const m = re.exec(before); if (!m || !m[1].trim()) continue;
+      if (tag === 'em' && m.index > 0 && before[m.index - 1] === '*') continue;   // **x* 還沒打完
+      const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, off);
+      sel.removeAllRanges(); sel.addRange(r);
+      this.exec('insertHTML', `<${tag}>${Util.esc(m[1])}</${tag}>​`);
+      return true;
+    }
+    return false;
+  },
+};
+
+/* ===================== History：直觀編輯的復原／取消復原（R97、D51；R100 起跨模組） =====================
+   瀏覽器自己的復原堆疊碰到程式直接改 DOM（插原子、拆清單、貼上、抽成模組）就會亂掉或失效，所以自己記。
+   一條堆疊、每一步記「哪一個區域、改完的內容」：根模組與每張展開卡片的標題／摘要／內文都是區域，⌘Z 一律退最後一步（不管在哪個模組）。
+   快照裡活的卡片／膠囊（wy-live）換成 <x-live> 標記、節點本身留著：復原時把活的節點放回去，閉包、展開狀態、裡面的子區域都不會丟。
+   連續打字 1 秒內合併成一步；原始碼模式的文字框用瀏覽器內建的。 */
+const History = {
+  steps: [], idx: -1, base: new Map(), limit: 200, lastT: 0, lastKind: null, applying: false, _hid: 0,
+  reset() { this.steps = []; this.idx = -1; this.base = new Map(); this.lastKind = null; },
+  /* 區域開始被編輯時先記一份原狀（wireField、標題欄位建立時呼叫），第一步才退得回去 */
+  track(field) { if (field && !this.base.has(field)) this.base.set(field, this.state(field)); },
+  isInput: f => !!f && (f.tagName === 'INPUT' || f.tagName === 'TEXTAREA'),
+  /* 區域的內容：輸入框記 value；可編輯區記 HTML（活的節點換成標記，節點本身記在 live）與游標 */
+  state(field) {
+    if (this.isInput(field)) return { value: field.value, caret: this.caret(field) };
+    const live = new Map();
+    for (const cb of field.querySelectorAll('input[type="checkbox"]')) if (!cb.closest('.wy-live')) cb.toggleAttribute('checked', cb.checked);   // HTML 只留屬性
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const walk = n => {
+      let out = '';
+      for (const c of n.childNodes) {
+        if (c.nodeType === 3) { out += esc(c.nodeValue); continue; }
+        if (c.nodeType !== 1) continue;
+        if (c.classList.contains('wy-live')) { if (!c.dataset.hid) c.dataset.hid = String(++this._hid); live.set(c.dataset.hid, c); out += `<x-live data-hid="${c.dataset.hid}"></x-live>`; continue; }
+        const o = c.cloneNode(false).outerHTML, close = '</' + c.tagName.toLowerCase() + '>';
+        out += o.endsWith(close) ? o.slice(0, -close.length) + walk(c) + close : o;   // void 元素（br、img、input、hr）沒有結尾標籤
+      }
+      return out;
+    };
+    return { html: walk(field), live, caret: this.caret(field) };
+  },
+  same(a, b) { return !!a && !!b && a.html === b.html && a.value === b.value; },
+  lastFor(field, upto = this.idx) { for (let i = upto; i >= 0; i--) if (this.steps[i].field === field) return this.steps[i]; return null; },
+  record(kind, field) {
+    if (this.applying) return;
+    field = field || Editor.activeField;
+    if (!field || kind === 'init' || !field.isConnected) return;   // init：區域的原狀在 track() 已記
+    if (!this.base.has(field)) this.base.set(field, this.state(field));
+    const s = this.state(field), last = this.lastFor(field) || this.base.get(field);
+    if (this.same(last, s)) { last.caret = s.caret; return; }   // 內容沒變（同一個改動被通知兩次、翻卡片）：只更新游標
+    const now = Date.now();
+    if (kind === 'type' && this.lastKind === 'type' && now - this.lastT < 1000 && this.idx >= 0 && this.steps[this.idx].field === field) this.steps[this.idx] = { field, ...s };   // 連續打字：合併成一步
+    else { this.steps.length = this.idx + 1; this.steps.push({ field, ...s }); if (this.steps.length > this.limit) this.steps.shift(); this.idx = this.steps.length - 1; }
+    this.lastT = now; this.lastKind = kind;
+  },
+  get canUndo() { return this.idx >= 0; },
+  get canRedo() { return this.idx < this.steps.length - 1; },
+  undo() { if (!this.canUndo) return false; const st = this.steps[this.idx]; const prev = this.lastFor(st.field, this.idx - 1) || this.base.get(st.field); this.idx--; this.apply(st.field, prev); return true; },
+  redo() { if (!this.canRedo) return false; this.idx++; const st = this.steps[this.idx]; this.apply(st.field, st); return true; },
+  apply(field, s) {
+    if (!field || !s || !field.isConnected) return;
+    this.applying = true;
+    try {
+      Autocomplete.close();
+      if (this.isInput(field)) field.value = s.value;
+      else {
+        field.innerHTML = s.html;
+        for (const m of [...field.querySelectorAll('x-live')]) { const node = s.live && s.live.get(m.dataset.hid); if (node) m.replaceWith(node); else m.remove(); }
+        for (const cb of field.querySelectorAll('input[type="checkbox"]')) if (!cb.closest('.wy-live')) cb.checked = cb.hasAttribute('checked');
+      }
+      this.setCaret(field, s.caret);
+      this.lastKind = null;
+      Editor.touch('restore', field);   // dirty、草稿、並排同步、自動存檔照常；applying 擋住新快照
+    } finally { this.applying = false; }
+  },
+  key(e) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return false;
+    const k = e.key.toLowerCase();
+    if (k === 'z') { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); return true; }
+    if (k === 'y' && e.ctrlKey && !e.metaKey) { e.preventDefault(); this.redo(); return true; }
+    return false;
+  },
+  caret(field) {
+    if (!field) return null;
+    if (this.isInput(field)) return document.activeElement === field ? { off: field.selectionStart || 0 } : null;
+    const sel = window.getSelection(); if (!sel || !sel.rangeCount) return null;
+    const r = sel.getRangeAt(0);
+    if (!(field === r.startContainer || field.contains(r.startContainer))) return null;
+    const path = []; let n = r.startContainer;
+    while (n && n !== field) { path.unshift([...n.parentNode.childNodes].indexOf(n)); n = n.parentNode; }
+    return { path, off: r.startOffset };
+  },
+  setCaret(field, c) {
+    if (this.isInput(field)) { field.focus(); if (c) { try { field.setSelectionRange(c.off, c.off); } catch {} } return; }
+    let n = field;
+    if (c) for (const i of c.path) { if (!n.childNodes[i]) break; n = n.childNodes[i]; }
+    field.focus(); Editor.activeField = field;
+    const sel = window.getSelection(), r = document.createRange();
+    try { r.setStart(n, Math.min(c ? c.off : 0, n.nodeType === 3 ? n.nodeValue.length : n.childNodes.length)); } catch { r.selectNodeContents(field); r.collapse(false); }
+    r.collapse(true); sel.removeAllRanges(); sel.addRange(r);
+  },
+};
+
+/* ===================== SrcKeys：原始碼文字框的 Tab（R96、R110） =====================
+   原始碼模式打什麼就是什麼：Enter 照原生換行（R109）；Tab＝游標處插兩格空白，選了多行就每行行首加兩格；
+   Shift+Tab＝每行刪掉行首最多兩格。不看清單、不改編號。改動都走 insertText，瀏覽器內建的復原（⌘Z）照常可用。 */
+const SrcKeys = {
+  lineAt(v, pos) { const s = v.lastIndexOf('\n', pos - 1) + 1; let e = v.indexOf('\n', pos); if (e < 0) e = v.length; return { s, e, text: v.slice(s, e) }; },
+  replace(ta, s, e, text) {
+    ta.setSelectionRange(s, e);
+    let ok = false; try { ok = document.execCommand('insertText', false, text); } catch {}
+    if (!ok) { ta.setRangeText(text, s, e, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
+  },
+  key(ta, e) {
+    if (e.key === 'Tab' && !e.altKey && !e.metaKey && !e.ctrlKey) { this.tab(ta, e.shiftKey); return true; }
+    return false;
+  },
+  tab(ta, back) {
+    const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd, span = v.slice(a, b).includes('\n');
+    if (!back && !span) { this.replace(ta, a, b, '  '); return; }   // 沒跨行：游標處兩格
+    const first = this.lineAt(v, a), last = this.lineAt(v, b > a && v[b - 1] === '\n' ? b - 1 : b);   // 選到下一行行首不算那一行
+    const lines = v.slice(first.s, last.e).split('\n');
+    const out = lines.map(l => back ? l.replace(/^ {1,2}/, '') : '  ' + l).join('\n');
+    if (out === lines.join('\n')) return;
+    this.replace(ta, first.s, last.e, out);
+    if (!span) { const n = lines[0].length - out.length; ta.setSelectionRange(Math.max(first.s, a - n), Math.max(first.s, b - n)); }   // 單行 Shift+Tab：游標跟著左移
+    else ta.setSelectionRange(first.s, first.s + out.length);
+  },
 };
 
 /* ===================== Editor ===================== */
 const Editor = {
+  /* 頁面即編輯器（R100）：可寫入的來源打開模組頁面＝直觀編輯（除非上鎖，App.locked）。
+     根模組與每張展開（可編輯）的卡片各是一份「文件」（docs: id → { mod, el, fields:{title,summary,body}, dirty, root }），
+     各自序列化、各自存檔；「儲存」一次寫回所有改過的檔案。原始碼／並排模式只編輯根模組。 */
   MODES: ['wysiwyg', 'source', 'split'],   // 直觀編輯｜原始碼｜並排（R29）
-  mod: null, dirty: false, ta: null, preview: null, mode: 'source', fields: null, savedRange: null,
+  mod: null, docs: new Map(), ta: null, preview: null, mode: 'source', fields: null, activeField: null, savedRange: null, composing: false,
   side: 'source',      // 並排模式：最近在哪一邊打字（'source'｜'wysi'），存檔與同步都以那一邊為準
   _toSource: null,     // 並排模式：直觀 → 原始碼的同步（renderSplit 設定）
   get open() { return !!this.mod; },
+  get rootDoc() { return this.mod ? this.docs.get(this.mod.id) : null; },
+  get dirty() { for (const d of this.docs.values()) if (d.dirty) return true; return false; },
+  set dirty(v) { if (v) { const r = this.rootDoc; if (r) { r.dirty = true; r.rev = (r.rev || 0) + 1; } } else for (const d of this.docs.values()) d.dirty = false; },
+  /* 一張卡片（或根）要變成可編輯時登記文件；同一個模組在同一頁只有第一處可編輯（兩處同時改會互相蓋掉），其餘回 null */
+  claim(mod, el) {
+    if (!this.mod) return null;
+    const cur = this.docs.get(mod.id);
+    if (cur) {
+      if (cur.el === el) return cur;
+      if (cur.root || cur.dirty || (cur.el && cur.el.isConnected)) return null;
+      this.docs.delete(mod.id);   // 原本那一處已經不在畫面上（卡片被刪、重畫）：讓位
+    }
+    const doc = { mod, el, fields: {}, dirty: false, rev: 0, root: mod === this.mod };
+    this.docs.set(mod.id, doc);
+    if (!doc.root) this.offerDraft(doc);
+    return doc;
+  },
+  docOf(field) { return (field && field._doc) || this.rootDoc; },
   start(mod) {
     if (this.mod && this.dirty && !confirm('目前的修改還沒儲存，要放棄嗎？')) return false;
     const pref = Persist.pref.get('editMode');
     this.mode = App.canEdit() ? (this.MODES.includes(pref) ? pref : CONFIG.editorDefault) : 'source';   // 唯讀只有原始碼（檢視）
-    this.mod = mod; this.dirty = false; this.fields = null; this.ta = null; App.renderEditor();
-    this.offerDraft(mod);
+    this.mod = mod; this.docs.clear(); this.fields = null; this.ta = null; this.activeField = null; App.renderEditor();
+    const r = this.rootDoc; if (r) this.offerDraft(r);
     return true;
   },
   /* 草稿（R41）：上次編輯到一半沒存（關掉分頁、當機）→ 問要不要還原 */
-  offerDraft(mod) {
+  offerDraft(doc) {
     if (!App.canEdit()) return;
-    const d = Drafts.get(mod.id); if (!d || typeof d.text !== 'string' || d.text === mod.raw) { if (d) Drafts.del(mod.id); return; }
+    const mod = doc.mod, d = Drafts.get(mod.id); if (!d || typeof d.text !== 'string' || d.text === mod.raw) { if (d) Drafts.del(mod.id); return; }
     const when = Util.fmtTime(d.t), newer = mod.mtime && d.base && mod.mtime > d.base;
-    App.showBanner(`有 ${when} 自動儲存、還沒存進檔案的草稿${newer ? '（檔案在那之後也被改過）' : ''}。`, '還原草稿', () => { this.load(d.text); this.dirty = true; App.hideBanner(); }, ['丟棄草稿', () => { Drafts.del(mod.id); App.hideBanner(); }]);
+    App.showBanner(`「${mod.title}」有 ${when} 自動儲存、還沒存進檔案的草稿${newer ? '（檔案在那之後也被改過）' : ''}。`, '還原草稿', () => { this.loadDoc(doc, d.text); doc.dirty = true; doc.rev = (doc.rev || 0) + 1; App.hideBanner(); }, ['丟棄草稿', () => { Drafts.del(mod.id); App.hideBanner(); }]);
   },
-  autosave: Util.debounce(() => { const E = Editor; if (!E.open || !App.canEdit()) return; const t = E.text(); if (t === E.mod.raw) { Drafts.del(E.mod.id); return; } Drafts.set(E.mod.id, t, E.mod.mtime); }, 1000),
-  cancel() { if (this.dirty && !confirm('放棄這次的修改？')) return; if (this.mod) Drafts.del(this.mod.id); this.mod = null; this.dirty = false; this.fields = null; App.show(App.currentId, true); },
-  /* 直觀編輯那邊改了東西（打字、貼圖、插模組……）：標記未儲存；並排模式再把原始碼那邊同步過去 */
-  touch() {
-    this.dirty = true; this.autosave();
+  saveDrafts: Util.debounce(() => {
+    const E = Editor; if (!E.open || !App.canEdit()) return;
+    for (const doc of E.docs.values()) { if (!doc.dirty) continue; const t = E.textOf(doc); if (t === doc.mod.raw) Drafts.del(doc.mod.id); else Drafts.set(doc.mod.id, t, doc.mod.mtime); }
+  }, 1000),
+  /* 自動存檔（R100、D53）：資料夾／serve.py 停止打字 CONFIG.autosaveMs 後寫回；GitHub（每次存檔一個 commit）預設手動 */
+  autosaveOn() { if (!this.open || !App.canEdit()) return false; return CONFIG.autosave === 'all' || (CONFIG.autosave === 'local' && App.source.writeThrough !== false); },
+  scheduleAutosave() {
+    clearTimeout(this._autoT); if (!this.autosaveOn()) return;
+    this._autoT = setTimeout(() => { if (this.composing) { this.scheduleAutosave(); return; } this.save({ auto: true }); }, CONFIG.autosaveMs);
+  },
+  cancel() {
+    if (this.dirty && !confirm('放棄這次的修改？')) return;
+    for (const doc of this.docs.values()) Drafts.del(doc.mod.id);
+    this.lock();
+  },
+  /* 存完或放棄 → 上鎖回到閱讀（頁面重畫；R100 的「閱讀｜編輯」段控記住狀態） */
+  lock() {
+    const id = this.mod ? this.mod.id : App.currentId; clearTimeout(this._autoT);
+    this.mod = null; this.docs.clear(); this.fields = null; this.activeField = null;
+    if (App.canEdit()) Persist.pref.set('locked', '1');
+    if (id) App.show(id, true);
+  },
+  /* 某個區域改了東西（打字、貼圖、插模組、翻卡片……）：標記所屬文件未儲存；復原堆疊記一步；並排模式再把原始碼那邊同步過去；排程自動存檔 */
+  touch(kind, field) {
+    field = field || this.activeField;
+    const doc = this.docOf(field); if (doc) { doc.dirty = true; doc.rev = (doc.rev || 0) + 1; }
+    this.saveDrafts();
+    if (field && field !== this.ta) History.record(kind || 'op', field);   // 復原堆疊（R97）：每個改動一份快照，連續打字合併成一步
     if (this.mode === 'split') { this.side = 'wysi'; if (this._toSource) this._toSource(); }
+    this.scheduleAutosave(); this.showState();
   },
-  /* 目前編輯器裡的內容（不論哪種模式）轉成 Markdown 全文 */
+  /* 不經過區域的改動（按兩下改卡頭標題）：只標文件未儲存、排程自動存檔，不進復原堆疊 */
+  touchDoc(doc) { doc.dirty = true; doc.rev = (doc.rev || 0) + 1; this.saveDrafts(); this.scheduleAutosave(); this.showState(); },
+  /* 編輯列右邊的小字：未儲存／已儲存 時間／儲存失敗 */
+  showState(text, cls) {
+    const s = App.page && App.page.querySelector('.ed-bar .save-state'); if (!s) return;
+    s.textContent = text != null ? text : (this.dirty ? '未儲存' : ''); s.className = 'save-state' + (cls ? ' ' + cls : '');
+  },
+  /* 一份文件目前的內容（Markdown 全文）：根模組在原始碼／並排模式以文字框為準；沒展開的部分照檔案裡的 */
+  textOf(doc) {
+    if (doc.root && this.mode !== 'wysiwyg' && this.ta) return this.text();
+    const f = doc.fields, mod = doc.mod;
+    const title = f.title ? (((f.title.tagName === 'INPUT' ? f.title.value : f.title.textContent) || '').replace(/\s+/g, ' ').trim() || Util.basename(mod.id)) : (doc.titleText != null ? doc.titleText : mod.title);
+    return this.composeText(Parse.frontmatter(mod.raw).raw, title, f.summary ? Wysi.toMarkdown(f.summary) : mod.summary, f.body ? Wysi.toMarkdown(f.body) : mod.body);
+  },
+  /* 正式格式（§4）：frontmatter 原樣、# 標題、## 摘要、## 內文 */
+  composeText(fm, title, summary, body) { return `${fm}# ${title}\n\n## 摘要\n${summary}${summary ? '\n' : ''}\n## 內文\n${body}\n`; },
+  /* 根模組目前的內容（不論哪種模式） */
   text() {
     if (this.mode === 'wysiwyg' && this.fields) return this.compose();
     if (this.mode === 'split' && this.fields && this.ta) return this.side === 'wysi' ? this.compose() : this.ta.value;
     return this.ta ? this.ta.value : this.mod.raw;
   },
   compose() {
-    const f = this.fields; const title = (f.title.value || '').trim() || Util.basename(this.mod.id);
-    const fm = Parse.frontmatter(this.mod.raw).raw;
-    const summary = Wysi.toMarkdown(f.summary), body = Wysi.toMarkdown(f.body);
-    return `${fm}# ${title}\n\n## 摘要\n${summary}${summary ? '\n' : ''}\n## 內文\n${body}\n`;
+    const f = this.fields; const title = ((f.title.tagName === 'INPUT' ? f.title.value : f.title.textContent) || '').replace(/\s+/g, ' ').trim() || Util.basename(this.mod.id);
+    return this.composeText(Parse.frontmatter(this.mod.raw).raw, title, Wysi.toMarkdown(f.summary), Wysi.toMarkdown(f.body));
   },
-  switchMode(mode) {
+  nestedDirty() { return [...this.docs.values()].some(d => !d.root && d.dirty); },
+  async switchMode(mode) {
     if (mode === this.mode || !this.mod) return;
-    const text = this.text();
+    if (this.nestedDirty()) { await this.save({ auto: true, nested: true }); if (this.nestedDirty()) return; }   // 子模組的修改只活在頁面上：切模式前先存
+    const text = this.text(), wasDirty = this.rootDoc ? this.rootDoc.dirty : false;
     this.mode = mode; Persist.pref.set('editMode', mode);
     App.renderEditor(text);
-    this.dirty = text !== this.mod.raw;
+    this.dirty = wasDirty || text !== this.mod.raw;
   },
-  /* 外部改了檔案、或切換模式時，用指定的文字重畫 */
+  /* 外部改了檔案、或切換模式時，用指定的文字重畫（根模組） */
   load(text) { App.renderEditor(text); this.dirty = text !== this.mod.raw; },
+  /* 用指定的文字重畫一份文件：根＝整個編輯器；卡片＝它自己的標題／摘要／內文 */
+  loadDoc(doc, text) {
+    if (doc.root) { this.load(text); return; }
+    const m = Parse.module(text, doc.mod.path), f = doc.fields, basePath = Util.dirname(doc.mod.path);
+    if (f.title) f.title.textContent = m.title;
+    for (const part of ['summary', 'body']) { const el = f[part]; if (!el) continue; el.innerHTML = MD.render(m[part] || ''); Wysi.hydrate(el, basePath, { ctx: el._ctx, owner: doc.mod, part }); }
+    History.reset(); for (const el of Object.values(f)) History.track(el);
+  },
+  /* 存檔後畫面不重畫，但卡片記的「檔案裡第幾個連結」要跟上（併回、搬移、鎖定後的寫回都靠它） */
+  reindexLinks(doc) {
+    const li = doc.mod.linkIndex; if (!li) return;
+    for (const part of ['summary', 'body']) {
+      const f = doc.fields[part]; if (!f) continue; let k = 0;
+      for (const el of f.querySelectorAll('.wy-live[data-md]:not(.wy-skip)')) {
+        if (el.parentElement.closest('.wy-field') !== f) continue;
+        const idx = part === 'summary' ? li.pre + k : (k < li.pre ? k : li.summary + k); k++;
+        el.dataset.link = String(idx); if (el._ref) { el._ref.index = idx; el._ref.raw = el.dataset.md; }
+      }
+    }
+  },
+  /* 從第 0 欄開始的清單 Markdown 只有一個頂層項目時：head＝記號後的那行，body＝其餘各行退掉記號寬度（R112）；否則 null */
+  singleItem(md) {
+    const lines = md.split('\n'), m = /^(?:[-*+]|\d+[.)])( +)/.exec(lines[0]);
+    if (!m || lines.slice(1).some(l => /^(?:[-*+]|\d+[.)]) /.test(l) || /^\S/.test(l))) return null;
+    const pad = m[0].length;
+    return { head: lines[0].slice(pad), body: lines.slice(1).map(l => l.replace(new RegExp('^ {0,' + pad + '}'), '')).join('\n').replace(/^\n+/, '').replace(/\s+$/, '') };
+  },
   /* 抽成模組（R47、D42）：選取的內容搬進新模組、原位置換成 [[連結]]。
-     原始碼／並排（原始碼側）＝文字框選取範圍；直觀編輯＝選取範圍蓋到的整個段落。 */
+     原始碼／並排（原始碼側）＝文字框選取範圍；直觀編輯＝選取範圍蓋到的整個段落（在哪個區域就抽進那個模組底下）。
+     選取落在清單裡（R112）：以「選取碰到的最淺一層項目」為單位、子項目一起搬，連結留在原來的項目位置（同一個號碼）；
+     只抽一項時，項目那行預設當新模組的標題、底下的子項目退回左邊當內文——名稱改了就整項照搬，不丟字。 */
   async extractSelection() {
     if (!this.mod || !App.canEdit()) return;
-    const mod = this.mod, basePath = Util.dirname(mod.path);
-    let md = '', replace = null;
+    let md = '', replace = null, owner = this.mod;
     const useTa = this.mode === 'source' || (this.mode === 'split' && this.side === 'source');
     if (useTa && this.ta) {
-      const ta = this.ta, a = ta.selectionStart, b = ta.selectionEnd;
+      const ta = this.ta, v = ta.value, a = ta.selectionStart; let b = ta.selectionEnd;
       if (a === b) return App.toast('先在原始碼裡選取要抽出的內容', true);
-      md = ta.value.slice(a, b);
-      replace = link => {
-        const before = ta.value.slice(0, a), after = ta.value.slice(b);
-        const nl1 = before && !before.endsWith('\n') ? '\n' : '', nl2 = after && !after.startsWith('\n') ? '\n' : '';
-        ta.value = before + nl1 + link + nl2 + after;
-        ta.dispatchEvent(new Event('input', { bubbles: true }));
-        ta.focus();
-      };
+      if (b > a && v[b - 1] === '\n') b--;
+      const ls = v.lastIndexOf('\n', a - 1) + 1; let le = v.indexOf('\n', b); if (le < 0) le = v.length;
+      const m = /^( *)([-*+]|\d+[.)])( +)/.exec(v.slice(ls, le));
+      if (m && !v.slice(ls, a).replace(/^ *([-*+]|\d+[.)]) */, '').trim()) {   // 從某個清單項目的開頭選起：整行為單位，往左退到項目的層級
+        const ind = m[1].length, body = v.slice(ls, le).split('\n').map(l => l.slice(Math.min(ind, l.match(/^ */)[0].length))).join('\n');
+        md = body;
+        replace = link => { ta.setRangeText(link, ls + m[0].length, le, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); };
+      } else {
+        md = v.slice(a, ta.selectionEnd);
+        replace = link => {
+          const before = ta.value.slice(0, a), after = ta.value.slice(ta.selectionEnd);
+          const nl1 = before && !before.endsWith('\n') ? '\n' : '', nl2 = after && !after.startsWith('\n') ? '\n' : '';
+          ta.value = before + nl1 + link + nl2 + after;
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+          ta.focus();
+        };
+      }
     } else if (this.fields) {
       const sel = window.getSelection();
       if (!sel || !sel.rangeCount || sel.isCollapsed) return App.toast('先選取要抽出的內容（以整個段落為單位）', true);
       const range = sel.getRangeAt(0);
-      const field = [this.fields.body, this.fields.summary].find(f => f && (f === range.commonAncestorContainer || f.contains(range.commonAncestorContainer)));
+      let cn = range.commonAncestorContainer; if (cn.nodeType === 3) cn = cn.parentNode;
+      const field = cn.closest && cn.closest('.wy-field');
       if (!field) return App.toast('請在內文或摘要區域裡選取', true);
-      const top = n => { while (n && n.parentNode !== field) n = n.parentNode; return n; };
-      const s = top(range.startContainer), e = top(range.endContainer);
-      if (!s || !e) return App.toast('選取範圍對不到段落', true);
-      const blocks = []; for (let n = s; n; n = n.nextSibling) { blocks.push(n); if (n === e) break; }
-      if (!blocks.includes(e)) return App.toast('選取範圍對不到段落', true);
-      const tmp = h('div'); blocks.forEach(n => tmp.append(n.cloneNode(true)));
-      md = Wysi.toMarkdown(tmp);
-      replace = link => {
-        const atom = Wysi.atomFromRaw(link, true, basePath);
-        s.parentNode.insertBefore(atom, s);
-        blocks.forEach(n => n.remove());
-        Wysi.tidy(field);
-        this.touch();
-      };
+      owner = field._owner || this.mod;
+      const list = cn.closest('ul, ol');
+      if (list && field.contains(list) && Wysi.own(field, list)) {   // 清單裡：以項目為單位
+        const kids = [...list.childNodes], child = n => { while (n && n.parentNode !== list) n = n.parentNode; return n; };
+        const text = (sa, so, ea, eo) => { const r = document.createRange(); try { r.setStart(sa, so); r.setEnd(ea, eo); } catch { return 'x'; } return r.toString().replace(/[\s​]/g, ''); };
+        const len = n => n.nodeType === 3 ? n.length : n.childNodes.length;
+        let i = kids.indexOf(child(range.startContainer)), j = kids.indexOf(child(range.endContainer));
+        if (i < 0 || j < 0) return App.toast('選取範圍對不到清單項目', true);
+        if (i < j && !text(range.startContainer, range.startOffset, kids[i], len(kids[i]))) i++;   // 從上一項的尾巴選起：不算那一項
+        if (j > i && !text(kids[j], 0, range.endContainer, range.endOffset)) j--;   // 選到下一項的開頭：不算那一項
+        const nodes = kids.slice(i, j + 1).filter(n => n.nodeType === 1);
+        if (!nodes.length) return App.toast('選取的內容是空的', true);
+        for (let n = nodes[nodes.length - 1].nextSibling; n; n = n.nextSibling) {   // 瀏覽器縮排出來的子清單是兄弟節點：跟著最後一項走
+          if (n.nodeType === 3 && !n.nodeValue.trim()) continue;
+          if (n.nodeType === 1 && /^(UL|OL)$/.test(n.tagName)) nodes.push(n); else break;
+        }
+        const tmp = h(list.tagName.toLowerCase()); nodes.forEach(n => tmp.append(n.cloneNode(true)));
+        md = Wysi.toMarkdown(h('div', {}, tmp));
+        replace = link => {
+          const li = h('li'); li.append(App.linkNode(field, link, true));
+          nodes[0].before(li); nodes.forEach(n => n.remove());
+          if (field._ctx) Cards.numberListCards(field);
+          Wysi.tidy(field); this.touch('op', field);
+        };
+      } else {
+        const top = n => { while (n && n.parentNode !== field) n = n.parentNode; return n; };
+        const s = top(range.startContainer), e = top(range.endContainer);
+        if (!s || !e) return App.toast('選取範圍對不到段落', true);
+        const blocks = []; for (let n = s; n; n = n.nextSibling) { blocks.push(n); if (n === e) break; }
+        if (!blocks.includes(e)) return App.toast('選取範圍對不到段落', true);
+        const tmp = h('div'); blocks.forEach(n => tmp.append(n.cloneNode(true)));
+        md = Wysi.toMarkdown(tmp);
+        replace = link => {
+          const atom = App.linkNode(field, link, true);
+          s.parentNode.insertBefore(atom, s);
+          blocks.forEach(n => n.remove());
+          Wysi.tidy(field);
+          this.touch('op', field);
+        };
+      }
     } else return;
-    md = (md || '').trim();
-    if (!md) return App.toast('選取的內容是空的', true);
-    const firstLine = (md.split('\n').find(l => l.trim()) || '')
-      .replace(/^[\s>]*(?:[-*+]|\d+[.)])?\s*(?:\[[ xX]\]\s*)?#{0,6}\s*/, '')
-      .replace(/[*_`~\[\]!|]/g, '').trim().slice(0, 40) || '新模組';
-    const name = prompt('新模組的名稱（會放在 ' + mod.id + '/ 底下）：', firstLine);
+    md = (md || '').replace(/\s+$/, '').replace(/^\n+/, '');
+    if (!md.trim()) return App.toast('選取的內容是空的', true);
+    const plain = t => t.replace(/[*_`~\[\]!|]/g, '').trim();
+    const one = this.singleItem(md);   // 只有一個頂層項目：{ head（記號後那行）, body（子項目退回左邊） }
+    const firstLine = (one ? plain(one.head) : plain((md.split('\n').find(l => l.trim()) || '')
+      .replace(/^[\s>]*(?:[-*+]|\d+[.)])?\s*(?:\[[ xX]\]\s*)?#{0,6}\s*/, ''))).slice(0, 40) || '新模組';
+    const name = prompt('新模組的名稱（會放在 ' + owner.id + '/ 底下）：', firstLine);
     if (name == null) return;
     try {
-      const r = await Refactor.extract(mod, md, name.trim() || firstLine);
+      const nm = name.trim() || firstLine;
+      const r = await Refactor.extract(owner, one && nm === one.head.trim() ? one.body : md, nm);   // 名稱就是項目那行：那行變標題、不重複；否則整項照搬
       replace(r.link);
-      if (useTa) { this.dirty = this.ta.value !== mod.raw; this.autosave(); }
+      if (useTa) { this.dirty = this.ta.value !== this.mod.raw; this.saveDrafts(); this.scheduleAutosave(); }
       App.toast('已建立 ' + r.id + '，記得儲存這一篇');
     } catch (e) { console.warn(e); App.toast('抽出失敗：' + (e.message || e), true); }
   },
-  async save() {
-    if (!this.mod || !App.canEdit()) return;
-    const mod = this.mod, text = this.text();
-    try {
-      const r = await App.source.save(mod.path, text);
-      const nm = Parse.module(text, mod.path); nm.mtime = (r && r.mtime) || Date.now();
-      Store.upsert(nm); Store.reindex(); Drafts.del(mod.id);
-      this.mod = null; this.dirty = false; this.fields = null;
-      App.renderSidebar(); App.updateCache();
-      App.toast(App.source && App.source.token ? '已 commit 到 GitHub：' + mod.path + '（公開頁面約 1–2 分鐘後更新）' : '已儲存 ' + mod.path);
-      App.show(nm.id, true);
-    } catch (e) { App.toast('儲存失敗：' + (e.message || e), true); }
+  /* 儲存（R96、R100、D53）：所有改過的文件各自寫回；成功的更新基準、失敗的留著下次再存（toast 列出）。
+     預設留在編輯器繼續改（⌘S、「儲存」鈕、自動存檔）；close＝存完上鎖回到閱讀（「完成」鈕、按「閱讀」）；nested＝只存子模組（切模式前） */
+  async save(opts = {}) {
+    if (!this.mod || !App.canEdit()) return false;
+    clearTimeout(this._autoT);
+    const jobs = [];
+    for (const doc of this.docs.values()) {
+      if (opts.nested && doc.root) continue;
+      if (!doc.dirty && !(doc.root && this.ta)) continue;   // 原始碼／並排的文字框：dirty 是 180 ms 後才標的，一律用內容比對
+      const text = this.textOf(doc);
+      if (text === doc.mod.raw) { doc.dirty = false; Drafts.del(doc.mod.id); continue; }
+      jobs.push({ doc, text, rev: doc.rev });
+    }
+    if (!jobs.length) { this.showState(); if (opts.close) this.lock(); else if (!opts.auto) App.toast('沒有新的修改'); return true; }
+    const ok = [], failed = [];
+    for (const { doc, text, rev } of jobs) {
+      try {
+        const r = await App.source.save(doc.mod.path, text);
+        const nm = Parse.module(text, doc.mod.path); nm.mtime = (r && r.mtime) || Date.now();
+        Object.assign(doc.mod, nm);   // 同一個物件：編輯器裡抓著 mod 的閉包（原始碼文字框、並排同步、卡片）都以存進去的內容為新基準
+        Store.upsert(doc.mod); Drafts.del(doc.mod.id); ok.push(doc.mod.path);
+        if (doc.rev === rev) { doc.dirty = false; delete doc.titleText; } else this.scheduleAutosave();   // 寫檔期間又改了：維持未儲存
+        this.reindexLinks(doc);
+      } catch (e) { console.warn(e); failed.push(`${doc.mod.path}（${e.message || e}）`); }
+    }
+    Store.reindex(); App.renderSidebar(); App.updateCache();
+    if (failed.length) { App.toast(`儲存失敗 ${failed.length} 檔：${failed.join('；')}` + (ok.length ? `（已存 ${ok.length} 檔）` : ''), true); this.showState('儲存失敗：' + failed.join('；'), 'err'); return false; }
+    const gh = App.source && App.source.token;
+    if (!opts.auto) App.toast(gh ? `已 commit 到 GitHub：${ok.join('、')}（公開頁面約 1–2 分鐘後更新）` : (ok.length > 1 ? `已儲存 ${ok.length} 個檔案：${ok.join('、')}` : '已儲存 ' + ok[0]));
+    this.showState('已儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' }), 'ok');
+    if (opts.close) { this.lock(); return true; }
+    if (this.mod) document.title = `編輯 ${this.mod.title} · ${CONFIG.appName}`;
+    return true;
   },
 };
 
@@ -1822,7 +2465,7 @@ const App = {
     if (src.kind === 'folder') { this.pendingHandle = null; Persist.set('dirHandle', src.handle); }
     if (src.kind === 'files') { this.pendingHandle = null; Persist.del('dirHandle'); }   // 新的匯入取代舊的記憶
     if (src.kind === 'folder' || src.kind === 'files') this.writeCache();
-    Editor.mod = null; Editor.dirty = false;
+    Editor.mod = null; Editor.docs.clear(); Editor.fields = null;
     this.updateChrome(); this.renderSidebar(); this.onHash();
     return true;
   },
@@ -1843,7 +2486,7 @@ const App = {
     if (this.source && this.source.stopWatch) this.source.stopWatch();
     await Promise.all(['dirHandle', 'cache'].map(k => Persist.del(k)));
     Persist.pref.del('last'); Memory.forgetAll(); Drafts.clearAll();
-    this.source = null; this.pendingHandle = null; Editor.mod = null; Editor.dirty = false; this.currentId = null;
+    this.source = null; this.pendingHandle = null; Editor.mod = null; Editor.docs.clear(); Editor.fields = null; this.currentId = null;
     Store.clear(); this.hideNotice();
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     this.renderSidebar(); this.renderWelcome(); this.updateChrome(); this.toast('已忘記，回到起點');
@@ -1863,13 +2506,17 @@ const App = {
     for (const u of upserts) { const m = Parse.module(u.text, u.path); m.mtime = u.mtime || Date.now(); Store.upsert(m); changed.add(m.id); }
     for (const p of removed) { const id = Util.pathToId(p); Store.remove(id); changed.add(id); }
     Store.reindex(); this.renderSidebar(); this.updateCache(); this.setStatus();
-    if (Editor.open) {
-      if (!changed.has(Editor.mod.id)) return;
-      const nm = Store.modules.get(Editor.mod.id);
-      if (!nm) { this.toast('這個檔案已在外部被移除', true); return; }
-      if (!Editor.dirty) { Editor.mod = nm; Editor.load(nm.raw); this.toast('已載入外部的修改'); }
-      else this.showBanner('這個檔案剛在外部被修改，而你這裡也有未儲存的變更。', '改用外部版本', () => { Editor.mod = nm; Editor.load(nm.raw); Editor.dirty = false; this.hideBanner(); });
-      return;
+    if (Editor.open) {   // 頁面即編輯器（R100）：沒有未儲存的修改就整頁重畫（保留展開狀態）；正在改的那份被外部改了 → 橫幅
+      if (!Store.modules.has(Editor.mod.id)) { this.toast('這個檔案已在外部被移除', true); return; }
+      const dirtyHit = [...changed].filter(id => Editor.docs.has(id) && Editor.docs.get(id).dirty);
+      if (dirtyHit.length) {
+        const names = dirtyHit.map(id => (Store.modules.get(id) || { title: id }).title).join('、');
+        this.showBanner(`「${names}」剛在外部被修改，而你這裡也有未儲存的變更。`, '改用外部版本', () => { for (const id of dirtyHit) { const d = Editor.docs.get(id); if (d) { d.dirty = false; Drafts.del(id); } } this.hideBanner(); this.refresh(); });
+        return;
+      }
+      if (Editor.dirty) return;   // 別的檔案變了、這裡還有沒存的修改：側欄已更新，畫面等存檔後再重畫
+      if ([...changed].some(id => Editor.docs.has(id))) this.toast('已載入外部的修改');
+      this.refresh(); return;
     }
     const cur = Util.idFromHash();
     if (cur && cur.startsWith('__')) { this.renderSpecial(cur); return; }
@@ -1888,8 +2535,11 @@ const App = {
     const id = Util.idFromHash() || this.homeId();
     if (Editor.open) {
       if (Editor.mod.id === id) return;
-      if (Editor.dirty && !confirm('目前的修改還沒儲存，要離開嗎？')) { location.hash = Util.hashFor(Editor.mod.id); return; }
-      Editor.mod = null; Editor.dirty = false;
+      if (Editor.dirty) {
+        if (Editor.autosaveOn()) Editor.save({ auto: true });   // 離開前把沒存的寫回（內容已在這一刻取出，之後重畫不影響）
+        else if (!confirm('目前的修改還沒儲存，要離開嗎？')) { location.hash = Util.hashFor(Editor.mod.id); return; }
+      }
+      Editor.mod = null; Editor.docs.clear(); Editor.fields = null;
     }
     this.show(id);
   },
@@ -1906,13 +2556,24 @@ const App = {
     else { const i = this.trail.indexOf(mod.id); this.trail = i >= 0 ? this.trail.slice(0, i + 1) : [mod.id]; }
     if (mod.id !== this.currentId || force || !this.page.querySelector('.root')) {
       this.currentId = mod.id; Persist.pref.set('last', mod.id);
-      this.page.innerHTML = ''; this.page.append(...this.buildRoot(mod, {}));
+      if (this.canEdit() && !this.locked) Editor.start(mod);   // 預設可編輯（R100）：頁面本身就是直觀編輯器
+      else { Editor.mod = null; Editor.docs.clear(); Editor.fields = null; this.page.innerHTML = ''; this.page.append(...this.buildRoot(mod, {})); }
       this.restoreMemory(mod.id);
       this.highlight();
       this.main.scrollTop = 0;
     }
-    document.title = `${mod.title} · ${CONFIG.appName}`;
+    document.title = (Editor.open && this.canEdit() ? '編輯 ' : '') + `${mod.title} · ${CONFIG.appName}`;
     this._treeOpen = this._treeFollowSet(); this.renderSidebar(); document.body.classList.remove('rail-open');   // R92：嚴格跟隨——只開目前頁的路徑
+  },
+  /* 閱讀｜編輯（R100）：上鎖＝閱讀畫面（翻卡片直接寫回檔案、不會誤改）；解鎖＝頁面即編輯器。記在 locked，換頁沿用；預設解鎖 */
+  get locked() { return Persist.pref.get('locked') === '1'; },
+  async setLocked(v) {
+    if (v) {
+      if (!Editor.open) { Persist.pref.set('locked', '1'); return; }
+      if (Editor.dirty) await Editor.save({ close: true }); else Editor.lock();   // 有沒存的修改：先存再鎖（存失敗就留在編輯）
+      return;
+    }
+    Persist.pref.set('locked', '0'); if (this.currentId) this.show(this.currentId, true);
   },
   /* ---------- 展開狀態：可寫入時寫進檔案（D26），否則記在瀏覽器（D24） ---------- */
   _restoring: false,
@@ -1920,16 +2581,29 @@ const App = {
   onCardMode(el) { this.onCardChange(el, { mode: +el.dataset.mode }); },
   onCardStyle(el) { this.onCardChange(el, { style: el.dataset.style }); },
   onChipMode(chip) {   // R87：晶片循環寫回句中連結的模式字（收合＝拿掉模式字；規則、驗證同卡片 D26）
-    if (this._restoring || Editor.open) return;
+    if (this._restoring) return;
+    if (this.editing() && chip.closest('.wy-field')) { this.flipLive(chip, { mode: chip._card ? +chip._card.dataset.mode : 1 }); return; }
+    if (Editor.open) return;
     if (chip.dataset.link == null || !chip._parent) { if (!this.canWriteLinks()) this.remember(); return; }
     if (this.canWriteLinks()) LinkWriter.queue(chip._parent, +chip.dataset.link, chip._ref.raw, { mode: chip._card ? +chip._card.dataset.mode : 1 });
     else this.remember();
   },
   onCardChange(el, patch) {
-    if (this._restoring || Editor.open) return;
+    if (this._restoring) return;
+    if (this.editing() && el.closest('.wy-field')) { this.flipLive(el, patch); return; }
+    if (Editor.open) return;
     if (el.dataset.inline || el.dataset.link == null || !el._parent) { if (!this.canWriteLinks()) this.remember(); return; }   // 晶片就地展開的卡片：檔案沒有對應寫法
     if (this.canWriteLinks()) LinkWriter.queue(el._parent, +el.dataset.link, el._ref.raw, patch);
     else this.remember();
+  },
+  editing() { return Editor.open && Editor.mode !== 'source'; },   // 頁面本身是直觀編輯器（R100）
+  /* 可編輯頁面上翻卡片／膠囊（R100）：改連結原子的模式字或外觀字，等於編輯了所屬模組（自動存檔或 ⌘S 一起寫回，D26 的寫回規則不變）；
+     GitHub 直接編輯不 commit 翻卡片（D39）→ 和唯讀一樣記在瀏覽器 */
+  flipLive(el, patch) {
+    if (el.dataset.inline || !el._ref) return;
+    if (!this.canWriteLinks()) { this.remember(); return; }
+    Object.assign(el._ref, patch); el.dataset.md = Refs.build(el._ref);
+    Editor.touch('flip', el.closest('.wy-field'));
   },
   restoreMemory(id) {
     if (!CONFIG.rememberCards || this.canWriteLinks()) return;   // 可寫入時檔案就是真相，不用記憶
@@ -1937,9 +2611,9 @@ const App = {
     this._restoring = true;
     try { this.restoreState({ modes: saved.modes || {}, chips: saved.chips || {}, styles: saved.styles || {}, scroll: 0 }); } finally { this._restoring = false; }
   },
-  remember() { if (!CONFIG.rememberCards || this._restoring || Editor.open || this.canWriteLinks()) return; clearTimeout(this._rememberTimer); this._rememberTimer = setTimeout(() => this._rememberNow(), 250); },
+  remember() { if (!CONFIG.rememberCards || this._restoring || this.canWriteLinks()) return; clearTimeout(this._rememberTimer); this._rememberTimer = setTimeout(() => this._rememberNow(), 250); },
   _rememberNow() {
-    const a = App; if (!CONFIG.rememberCards || a._restoring || !a.currentId || Editor.open) return;
+    const a = App; if (!CONFIG.rememberCards || a._restoring || !a.currentId) return;
     const s = { modes: {}, chips: {}, styles: {} };
     a.page.querySelectorAll('.card[data-key]:not([data-inline])').forEach(c => { if (c.dataset.mode !== c.dataset.init) s.modes[c.dataset.key] = +c.dataset.mode; if (c.dataset.style !== c.dataset.initStyle) s.styles[c.dataset.key] = c.dataset.style; });
     a.page.querySelectorAll('.chip[data-key]').forEach(c => { const m = c._card ? +c._card.dataset.mode : 1; if (m !== +(c.dataset.init || 1)) s.chips[c.dataset.key] = m; });   // R87：記與檔案預設的差異（含預設展開下的手動收合＝記 1）
@@ -1948,10 +2622,10 @@ const App = {
   },
   resetMemory() { if (!this.currentId) return; Memory.clearCards(this.currentId); this.show(this.currentId, true); this.toast('已回到這一頁的預設展開狀態'); },
   refresh() {
-    if (!this.currentId || Editor.open) return;
+    if (!this.currentId || (Editor.open && Editor.dirty)) return;   // 編輯中有未儲存的修改：不重畫（外部變動由 applyDelta 用橫幅處理）
     const mod = Store.modules.get(this.currentId); if (!mod) return;
     const state = this.captureState();
-    this.page.innerHTML = ''; this.page.append(...this.buildRoot(mod, {}));
+    this.show(this.currentId, true);
     this.restoreState(state); this.highlight();
   },
   captureState() {
@@ -1989,36 +2663,45 @@ const App = {
   },
 
   /* ---------- 根模組 ---------- */
-  buildRoot(mod, { preview = false } = {}) {
+  buildRoot(mod, { preview = false } = {}) {   // 閱讀（上鎖）畫面：工具列＋麵包屑＋文章；preview＝原始碼模式的預覽（只有文章）
     const out = [];
-    if (!preview) {
-      const tb = h('div', { class: 'toolbar' },
-        h('button', { class: 'btn quiet', type: 'button', onclick: () => history.back() }, '← 返回'),
-        h('span', { class: 'path', title: mod.path }, mod.path),
-        h('span', { class: 'spacer' }),
-        h('button', { class: 'btn quiet', type: 'button', onclick: () => this.expandAll(3) }, '全部展開'),
-        h('button', { class: 'btn quiet', type: 'button', onclick: () => this.expandAll(1) }, '全部收合'),
-        h('button', { class: 'btn quiet reset-btn', type: 'button', title: '忘掉這一頁記住的展開狀態，回到連結寫的預設', hidden: !(CONFIG.rememberCards && !this.canWriteLinks() && Memory.cards(mod.id)), onclick: () => this.resetMemory() }, '回到預設'),
-        h('button', { class: 'btn quiet', type: 'button', onclick: () => window.print() }, '列印'),
-      );
-      if (this.canEdit()) {
-        tb.append(h('button', { class: 'btn', type: 'button', onclick: () => this.edit(mod.id) }, '編輯'));
-        if (typeof this.source.remove === 'function') tb.append(
-          h('button', { class: 'btn quiet', type: 'button', title: '改檔名或搬到別的資料夾，連到它的連結會一起更新', onclick: () => this.renamePanel(mod) }, '改名／搬移'),
-          h('button', { class: 'btn quiet danger-hover', type: 'button', title: '刪除這個檔案', onclick: () => this.deleteModule(mod) }, '刪除'));
-      }
-      else if (this.source && this.source.editUrl && this.source.editUrl(mod.path)) {
-        tb.append(h('button', { class: 'btn primary', type: 'button', title: '輸入一次 GitHub token，之後就能像在電腦上一樣直接編輯（R43）', onclick: () => this.githubTokenPanel() }, '啟用編輯'));
-        tb.append(h('a', { class: 'btn', href: this.source.editUrl(mod.path), target: '_blank', rel: 'noopener' }, '在 GitHub 編輯'));
-      }
-      else if (this.pendingHandle) tb.append(h('button', { class: 'btn primary', type: 'button', title: '重新取得資料夾權限後直接進入編輯', onclick: async () => { if (await this.reopen()) this.edit(mod.id); } }, '重新連接後編輯'));
-      else if (this.source) {
-        tb.append(h('button', { class: 'btn', type: 'button', onclick: () => this.edit(mod.id) }, '檢視原始檔'));
-        tb.append(h('button', { class: 'btn quiet', type: 'button', title: '為什麼不能編輯？', onclick: () => this.explainReadOnly() }, '唯讀？'));
-      }
-      out.push(tb);
+    if (!preview) { out.push(this.buildToolbar(mod, false)); const c = this.buildCrumbs(mod); if (c) out.push(c); }
+    out.push(this.buildArticle(mod, { editable: false }));
+    return out;
+  },
+  /* 模組工具列（閱讀與編輯共用，R100）：返回、路徑、全部展開／收合、回到預設、列印、閱讀｜編輯 段控、取消（編輯中）、改名／搬移、刪除 */
+  buildToolbar(mod, unlocked) {
+    const tb = h('div', { class: 'toolbar' },
+      h('button', { class: 'btn quiet', type: 'button', onclick: () => history.back() }, '← 返回'),
+      h('span', { class: 'path', title: mod.path }, mod.path),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn quiet', type: 'button', onclick: () => this.expandAll(3) }, '全部展開'),
+      h('button', { class: 'btn quiet', type: 'button', onclick: () => this.expandAll(1) }, '全部收合'),
+      h('button', { class: 'btn quiet reset-btn', type: 'button', title: '忘掉這一頁記住的展開狀態，回到連結寫的預設', hidden: !(CONFIG.rememberCards && !this.canWriteLinks() && Memory.cards(mod.id)), onclick: () => this.resetMemory() }, '回到預設'),
+      h('button', { class: 'btn quiet', type: 'button', onclick: () => window.print() }, '列印'),
+    );
+    if (this.canEdit()) {
+      tb.append(h('div', { class: 'seg lock-seg', role: 'group', 'aria-label': '閱讀或編輯' },
+        h('button', { type: 'button', class: unlocked ? '' : 'on', dataset: { lock: '1' }, title: '閱讀：上鎖，不會誤改；翻卡片直接寫回檔案', onclick: () => this.setLocked(true) }, '閱讀'),
+        h('button', { type: 'button', class: unlocked ? 'on' : '', dataset: { lock: '0' }, title: '編輯：直接在頁面上打字，展開的子模組也能改（⌘S 儲存）', onclick: () => this.setLocked(false) }, '編輯')));
+      if (unlocked) tb.append(h('button', { class: 'btn quiet', type: 'button', title: '放棄沒存的修改，回到閱讀', onclick: () => Editor.cancel() }, '取消'));
+      if (typeof this.source.remove === 'function') tb.append(
+        h('button', { class: 'btn quiet', type: 'button', title: '改檔名或搬到別的資料夾，連到它的連結會一起更新', onclick: () => this.renamePanel(mod) }, '改名／搬移'),
+        h('button', { class: 'btn quiet danger-hover', type: 'button', title: '刪除這個檔案', onclick: () => this.deleteModule(mod) }, '刪除'));
     }
-    if (!preview) { const c = this.buildCrumbs(mod); if (c) out.push(c); }
+    else if (this.source && this.source.editUrl && this.source.editUrl(mod.path)) {
+      tb.append(h('button', { class: 'btn primary', type: 'button', title: '輸入一次 GitHub token，之後就能像在電腦上一樣直接編輯（R43）', onclick: () => this.githubTokenPanel() }, '啟用編輯'));
+      tb.append(h('a', { class: 'btn', href: this.source.editUrl(mod.path), target: '_blank', rel: 'noopener' }, '在 GitHub 編輯'));
+    }
+    else if (this.pendingHandle) tb.append(h('button', { class: 'btn primary', type: 'button', title: '重新取得資料夾權限後直接進入編輯', onclick: async () => { if (await this.reopen()) this.edit(mod.id); } }, '重新連接後編輯'));
+    else if (this.source) {
+      tb.append(h('button', { class: 'btn', type: 'button', onclick: () => this.viewSource(mod.id) }, '檢視原始檔'));
+      tb.append(h('button', { class: 'btn quiet', type: 'button', title: '為什麼不能編輯？', onclick: () => this.explainReadOnly() }, '唯讀？'));
+    }
+    return tb;
+  },
+  /* 文章本體：標題、資訊列、摘要、內文。editable（R100）＝標題是輸入框、摘要與內文是可編輯區（裡面的 [[…]] 是活的卡片） */
+  buildArticle(mod, { editable = false, doc = null } = {}) {
     const root = h('article', { class: 'root', dataset: { id: mod.id } });
     const children = new Set(mod.links.map(r => Store.resolve(r.target, Util.dirname(mod.path))).filter(m => m && m.id !== mod.id).map(m => m.id));
     const meta = h('div', { class: 'root-meta' });
@@ -2027,13 +2710,28 @@ const App = {
     meta.append(h('span', {}, `約 ${Util.wordCount(mod.summary + mod.body)} 字`));
     if (children.size) meta.append(h('span', {}, `${children.size} 個子模組`));
     if (mod.tags && mod.tags.length) meta.append(h('span', { class: 'tags' }, mod.tags.map(t => h('a', { class: 'tag', href: '#', title: '列出有這個標籤的模組', onclick: e => { e.preventDefault(); this.searchTag(t); } }, '#' + t))));
-    root.append(h('header', { class: 'root-head' }, h('h1', { class: 'root-title', html: Util.titleHtml(mod.title) }), meta));
-    const ctx = { ancestors: [mod.id], key: 'root', depth: 1, basePath: Util.dirname(mod.path) };
+    const titleEl = editable ? h('h1', { class: 'root-title wy-title', contenteditable: 'plaintext-only', spellcheck: 'false', 'aria-label': '標題', 'data-placeholder': '標題', title: '直接改標題（Enter 跳到摘要）' }, mod.title) : h('h1', { class: 'root-title', html: Util.titleHtml(mod.title) });
+    root.append(h('header', { class: 'root-head' }, titleEl, meta));
+    const ctx = { ancestors: [mod.id], key: 'root', depth: 1, basePath: Util.dirname(mod.path), editable };
+    if (editable && doc) {
+      doc.el = root; doc.fields.title = titleEl; titleEl._doc = doc; History.track(titleEl);
+      titleEl.addEventListener('input', () => Editor.touch('type', titleEl));
+      titleEl.addEventListener('keydown', e => { if (Util.ime(e) || History.key(e)) return; if (e.key === 'Enter') { e.preventDefault(); doc.fields.summary.focus(); } });
+      titleEl.addEventListener('paste', e => { e.preventDefault(); const t = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\s+/g, ' '); document.execCommand('insertText', false, t); });
+      const owner = Store.modules.get(mod.id) || mod;   // 卡片、連結面板與存檔都抓 Store 裡的模組物件
+      const field = (part, md, cls, ph) => {
+        const f = h('div', { class: cls + ' md wy-field', contenteditable: 'true', spellcheck: 'false', 'data-placeholder': ph });
+        f.innerHTML = MD.render(md || '');
+        Wysi.hydrate(f, ctx.basePath, { ctx, owner, part }); f._doc = doc; this.wireField(f, owner, ctx.basePath); doc.fields[part] = f;
+        return f;
+      };
+      root.append(field('summary', mod.summary, 'root-summary', '摘要：一兩句話說這篇在講什麼（可留白）'), field('body', mod.body, 'root-body', '內文：直接打字；行首打 - 、1. 、# 、> 會自動變成清單、標題、引言'));
+      return root;
+    }
     if (mod.summary) { const s = h('div', { class: 'root-summary md', html: MD.render(mod.summary) }); Cards.hydrate(s, ctx, mod, 'summary'); root.append(s); }
     if (mod.body) { const b = h('div', { class: 'root-body md', html: MD.render(mod.body) }); Cards.hydrate(b, ctx, mod, 'body'); root.append(b); }
     if (!mod.summary && !mod.body) root.append(h('p', { class: 'note' }, '（這個模組還沒有內容）'));
-    out.push(root);
-    return out;
+    return root;
   },
   /* 麵包屑（R36）：一路點進來的軌跡（可一鍵跳回）＋完整的「被引用於」（R76：1.3.28 起從頁底移上來、不再依軌跡過濾） */
   buildCrumbs(mod) {
@@ -2084,7 +2782,7 @@ const App = {
     return h('div', { class: 'snip', html: Util.esc(piece).replace(re, x => '<mark>' + x + '</mark>') });
   },
   /* 有搜尋字時，把目前頁面裡命中的字標起來（R39） */
-  highlight() {
+  highlight() {   // 可編輯頁面也標：序列化把 mark.hl 當透明（R100）
     const { words } = this.parseQuery(this.$('search').value);
     const root = this.page.querySelector('.root'); if (!root || !words.length) return;
     const re = new RegExp(words.map(w => this.escRe(w)).join('|'), 'gi'), test = new RegExp(re.source, 'i');
@@ -2100,6 +2798,7 @@ const App = {
   /* 卡片工具列的「併回」（R47）：確認後把模組內容搬回上層、刪掉模組檔 */
   async inlineCard(el, mod, ref) {
     if (!this.canEdit() || typeof this.source.remove !== 'function') return;
+    if (Editor.open && Editor.dirty) { await Editor.save({ auto: true }); if (Editor.dirty) return this.toast('先儲存這一頁的修改（⌘S）再併回', true); }   // 併回會改寫檔案：以存進去的內容為準（R100）
     const parentId = el._parent, parent = Store.modules.get(parentId);
     if (!parent) return this.toast('找不到上層模組', true);
     if (ref.index == null) return this.toast('對不到檔案裡的連結位置（晶片就地展開的卡片不能併回，請到上層模組的頁面操作）', true);
@@ -2114,7 +2813,7 @@ const App = {
     try {
       await Refactor.inline(parentId, ref.index, mod);
       this.toast('已併回 ' + parent.path + '，並刪除 ' + mod.path);
-      if (!Editor.open) this.refresh();
+      this.refresh();
     } catch (e) { console.warn(e); this.toast('併回失敗：' + (e.message || e), true); }
   },
   renamePanel(mod) {
@@ -2136,6 +2835,7 @@ const App = {
     });
     const info = h('div', { class: 'note' }, refs.length ? `有 ${refs.length} 個模組連到它（${refs.slice(0, 5).map(r => r.title).join('、')}${refs.length > 5 ? '…' : ''}），連結會一起改。` : '沒有其他模組連到它。', ' 搬到別的資料夾時，它自己的相對連結與圖片路徑也會跟著改。', kidCount ? ` 它底下有 ${kidCount} 個子模組，會整串一起搬。` : '');
     const doIt = async () => {
+      if (Editor.open && Editor.dirty) { await Editor.save({ auto: true }); if (Editor.dirty) { this.toast('先儲存這一頁的修改（⌘S）再改名', true); return; } }
       const newId = Refactor.normalizeId(input.value);
       if (!newId) { this.toast('名稱不合法（不能含 | [ ] #，不能用 .. ）', true); return; }
       if (newId === mod.id) { this.toast('檔名沒有變，沒有做任何事'); return; }
@@ -2147,8 +2847,8 @@ const App = {
         if (Util.idFromHash() === r.id) this.show(r.id, true); else location.hash = Util.hashFor(r.id);
       } catch (e) { this.toast('改名失敗：' + (e.message || e), true); }
     };
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doIt(); } });
-    into.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doIt(); } });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !Util.ime(e)) { e.preventDefault(); doIt(); } });
+    into.addEventListener('keydown', e => { if (e.key === 'Enter' && !Util.ime(e)) { e.preventDefault(); doIt(); } });
     this.showPanel('改名／搬移 ' + mod.path, [lb1, input, lb2, into, dl, h('label', { class: 'wy-check' }, cb, ' 標題也改成新檔名'), info], [
       { label: '改名', primary: true, fn: doIt }, { label: '取消', fn: () => this.closePanel() }], { top: true });
     input.focus(); input.select();
@@ -2216,48 +2916,61 @@ const App = {
   },
 
   /* ---------- 編輯 ---------- */
-  edit(id) {
+  edit(id) {   // 解鎖並打開這個模組（卡片 ✎、新增模組、建立缺少的模組）
+    const mod = Store.modules.get(id); if (!mod) return;
+    Persist.pref.set('locked', '0');
+    if (location.hash !== Util.hashFor(id)) { this.currentId = null; location.hash = Util.hashFor(id); }
+    else this.show(id, true);
+    this.markSidebar();
+  },
+  viewSource(id) {   // 唯讀來源的「檢視原始檔」：可看、複製、下載
     const mod = Store.modules.get(id); if (!mod) return;
     if (location.hash !== Util.hashFor(id)) { this.currentId = id; location.hash = Util.hashFor(id); }
     Editor.start(mod); this.markSidebar();
   },
-  /* 編輯器外框：上方工具列（路徑、取消）＋ 釘在頂端的編輯列（模式切換、格式鈕、儲存；R28）＋ 依模式畫出內容 */
+  /* 編輯器外框（R100：可寫入的頁面預設就是它）：工具列（閱讀｜編輯 段控、取消）＋ 釘在頂端的編輯列（模式切換、格式鈕、儲存；R28）＋ 麵包屑 ＋ 依模式畫出內容 */
   renderEditor(text) {
     const mod = Editor.mod, writable = this.canEdit();
     if (text == null) text = mod.raw;
-    this.page.innerHTML = ''; this.currentId = mod.id; Editor.ta = null; Editor.fields = null; Editor.preview = null; Editor.side = 'source'; Autocomplete.close();
-    const tb = h('div', { class: 'toolbar' }, h('span', { class: 'path' }, (writable ? '編輯 ' : '原始檔 ') + mod.path), h('span', { class: 'spacer' }));
-    if (!writable) {
+    this.page.innerHTML = ''; this.currentId = mod.id; Editor.ta = null; Editor.fields = null; Editor.preview = null; Editor.side = 'source'; Editor.activeField = null; Editor.docs.clear(); Autocomplete.close();
+    Editor.claim(mod, null);   // 根模組的文件（直觀模式的欄位由 buildWysiDoc 填進去；原始碼模式以文字框為準）
+    let tb;
+    if (writable) tb = this.buildToolbar(mod, true);
+    else {
+      tb = h('div', { class: 'toolbar' }, h('span', { class: 'path' }, '原始檔 ' + mod.path), h('span', { class: 'spacer' }));
       tb.append(h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(Editor.text()); this.toast('已複製全文'); } catch { this.toast('無法複製', true); } } }, '複製全文'));
       if (window.self === window.top) tb.append(h('button', { class: 'btn', type: 'button', onclick: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Editor.text()], { type: 'text/markdown;charset=utf-8' })); a.download = Util.basename(mod.path); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }, '下載 .md'));
+      tb.append(h('button', { class: 'btn quiet', type: 'button', onclick: () => Editor.cancel() }, '關閉'));
     }
-    tb.append(h('button', { class: 'btn quiet', type: 'button', onclick: () => Editor.cancel() }, writable ? '取消' : '關閉'));
     const banner = h('div', { id: 'editBanner', class: 'banner warn', hidden: true });
     const mode = writable ? Editor.mode : 'source';
     const wrap = h('div', { class: 'editor ' + mode });
     if (writable) wrap.append(this.buildEditorBar(mod));
-    this.page.append(tb, banner, wrap);
+    const crumbs = writable ? this.buildCrumbs(mod) : null;
+    this.page.append(tb, banner, ...(crumbs ? [crumbs] : []), wrap);
     if (mode === 'wysiwyg') this.renderWysiwyg(text, mod, wrap);
     else if (mode === 'split') this.renderSplit(text, mod, wrap);
     else this.renderSource(text, mod, writable, wrap);
-    this.main.scrollTop = 0; document.title = `編輯 ${mod.title} · ${CONFIG.appName}`;
+    Editor.showState();
+    document.title = (writable ? '編輯 ' : '') + `${mod.title} · ${CONFIG.appName}`;
   },
-  /* 編輯列（R28）：position: sticky 釘在捲動區頂端，捲到哪都看得到——模式切換｜格式鈕（原始碼模式藏起來）｜儲存 */
+  /* 編輯列（R28）：position: sticky 釘在捲動區頂端，捲到哪都看得到——模式切換｜格式鈕（原始碼模式藏起來）｜狀態｜儲存｜完成 */
   buildEditorBar(mod) {
     const basePath = Util.dirname(mod.path);
-    const modes = [['wysiwyg', '直觀編輯', '直接在畫面上打字、選字後按格式鈕'], ['source', '原始碼', 'Markdown 原始碼，下方有預覽'], ['split', '並排', '左邊直觀編輯、右邊原始碼，兩邊即時同步（R29）']];
+    const modes = [['wysiwyg', '直觀編輯', '直接在畫面上打字、選字後按格式鈕；展開的子模組也能改'], ['source', '原始碼', 'Markdown 原始碼，下方有預覽（只有這一篇）'], ['split', '並排', '左邊直觀編輯、右邊原始碼，兩邊即時同步（R29）']];
     const seg = h('div', { class: 'seg mode-seg', role: 'group', 'aria-label': '編輯模式' },
       modes.map(([m, label, title]) => h('button', { type: 'button', class: Editor.mode === m ? 'on' : '', dataset: { mode: m }, title, onclick: () => Editor.switchMode(m) }, label)));
     const extractBtn = App.canEdit() ? h('button', { class: 'btn quiet ex-btn', type: 'button', title: '把選取的內容搬進一個新模組（放在這個模組底下），原位置換成連結；直觀編輯以整個段落為單位（R47）', onclick: () => Editor.extractSelection() }, '抽成模組') : null;
     const bar = h('div', { class: 'wy-tools ed-bar' + (Editor.mode === 'source' ? ' no-fmt' : '') },
-      seg, extractBtn, h('span', { class: 'wy-sep' }), this.buildWysiTools(mod, basePath), h('span', { class: 'spacer' }),
-      h('button', { class: 'btn primary', type: 'button', onclick: () => Editor.save() }, '儲存'));
+      seg, extractBtn, h('span', { class: 'wy-sep' }), this.buildWysiTools(mod, basePath), h('span', { class: 'spacer' }), h('span', { class: 'save-state' }),
+      h('button', { class: 'btn primary', type: 'button', title: Editor.autosaveOn() ? '立刻存檔（停止打字後也會自動存；⌘/Ctrl+S）' : '存檔，留在編輯器繼續改（⌘/Ctrl+S）', onclick: () => Editor.save() }, '儲存'),
+      h('button', { class: 'btn', type: 'button', title: '存檔並回到閱讀（上鎖）', onclick: () => Editor.save({ close: true }) }, '完成'));
     bar.addEventListener('mousedown', e => { if (e.target.tagName !== 'SELECT') e.preventDefault(); });   // 不搶焦點，直觀編輯的選取範圍才會留著
     return bar;
   },
   /* ----- 原始碼模式：文字框＋即時預覽 ----- */
   renderSource(text, mod, writable, wrap) {
-    const ta = this.makeTextarea(text, mod, () => { Editor.dirty = ta.value !== mod.raw; this.renderPreview(); });
+    const ta = this.makeTextarea(text, mod, () => { if (Editor.ta !== ta) return; Editor.dirty = ta.value !== mod.raw; this.renderPreview(); });   // 180 ms 後才跑：切了模式或重開編輯器，舊文字框的回呼不能再改 dirty（R96）
     const hint = h('div', { class: 'hint' },
       writable ? h('span', {}, h('span', { class: 'kbd' }, '⌘/Ctrl + S'), ' 儲存') : h('span', {}, '這個來源無法直接寫回檔案；可以複製或下載後自己存檔。'),
       h('span', {}, '連結寫法：', h('code', {}, '[[模組名]]'), '、', h('code', {}, '[[模組名|摘要]]'), '、', h('code', {}, '[[資料夾/模組名|全文]]')),
@@ -2274,11 +2987,11 @@ const App = {
     const ta = h('textarea', { spellcheck: 'false', 'aria-label': '模組原始內容' }); ta.value = text;
     Editor.ta = ta;
     ta.addEventListener('input', Util.debounce(onInput, 180));
-    ta.addEventListener('input', () => { Editor.autosave(); this.textareaAutocomplete(ta, mod); });
+    ta.addEventListener('input', () => { Editor.saveDrafts(); Editor.scheduleAutosave(); this.textareaAutocomplete(ta, mod); });
     ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta) Autocomplete.close(); }, 120));
     ta.addEventListener('keydown', e => {
-      if (Autocomplete.key(e)) return;
-      if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart, en = ta.selectionEnd; ta.setRangeText('  ', s, en, 'end'); ta.dispatchEvent(new Event('input')); }
+      if (Util.ime(e) || Autocomplete.key(e)) return;
+      if (SrcKeys.key(ta, e)) e.preventDefault();   // Tab＝兩格空白（R110）；Enter 照原生換行（R109）
     });
     ta.addEventListener('paste', e => { const files = e.clipboardData && e.clipboardData.files; if (files && files.length && [...files].some(f => f.type.startsWith('image/'))) { e.preventDefault(); this.handleEditorFiles(files, ta, mod); } });
     ta.addEventListener('drop', e => { const files = e.dataTransfer && e.dataTransfer.files; if (files && files.length) { e.preventDefault(); e.stopPropagation(); document.body.classList.remove('dragging'); this.handleEditorFiles(files, ta, mod); } });
@@ -2295,7 +3008,7 @@ const App = {
       ta.focus(); ta.dispatchEvent(new Event('input'));
     });
   },
-  /* 直觀編輯：游標所在文字節點的前面是 [[… 就列出模組，選了換成原子（該行沒別的字 → 卡片，否則晶片） */
+  /* 直觀編輯：游標所在文字節點的前面是 [[… 就列出模組，選了換成活的卡片／膠囊（該行沒別的字 → 卡片，否則膠囊） */
   fieldAutocomplete(f, mod) {
     const sel = window.getSelection(); const n = sel && sel.rangeCount ? sel.anchorNode : null;
     if (!n || n.nodeType !== 3 || !f.contains(n)) { Autocomplete.close(); return; }
@@ -2308,9 +3021,9 @@ const App = {
       const r = document.createRange(); r.setStart(n, off - q.length - 2); r.setEnd(n, off); r.deleteContents();
       const s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(r);
       const target = Store.linkTarget(m.id, basePath), blk = Wysi.currentBlock(f);
-      if (blk && !blk.textContent.trim() && !blk.querySelector('img, .wy-atom')) Wysi.insertBlockNode(f, Wysi.atomFromRaw(`[[${target}|摘要]]`, true, basePath));
-      else { Wysi.insertNode(Wysi.atomFromRaw(`[[${target}]]`, false, basePath)); Wysi.insertNode(document.createTextNode(' ')); }
-      Wysi.tidy(f); Editor.touch();
+      if (blk && !blk.textContent.trim() && !blk.querySelector('img, .wy-atom, .wy-live')) Wysi.insertBlockNode(f, this.linkNode(f, `[[${target}|摘要]]`, true));
+      else { Wysi.insertNode(this.linkNode(f, `[[${target}]]`, false)); Wysi.insertNode(document.createTextNode(' ')); }
+      Wysi.tidy(f); Editor.touch('op', f);
     });
   },
   renderPreview() {
@@ -2318,12 +3031,11 @@ const App = {
     const m = Parse.module(Editor.ta.value, Editor.mod.path); m.mtime = Editor.mod.mtime;
     Editor.preview.innerHTML = ''; Editor.preview.append(...this.buildRoot(m, { preview: true }));
   },
-  /* ----- 直觀編輯模式（R25）：標題、摘要、內文三個區域直接打字 ----- */
+  /* ----- 直觀編輯模式（R25、R100）：頁面本身——標題、摘要、內文直接打字，展開的卡片也能改 ----- */
   renderWysiwyg(text, mod, wrap) {
     const basePath = Util.dirname(mod.path);
     wrap.append(this.buildWysiDoc(text, mod),
-      h('div', { class: 'hint' }, h('span', {}, h('span', { class: 'kbd' }, '⌘/Ctrl + S'), ' 儲存'), h('span', {}, '選字後按工具列設粗體、標題、清單；連結、圖片、模組、數學式也在工具列。'), this.canSaveImages() ? h('span', {}, '貼上或拖入圖片會存到 ', h('code', {}, Util.join(basePath, CONFIG.imageFolder) + '/')) : null));
-    Editor.fields.title.focus();
+      h('div', { class: 'hint' }, h('span', {}, h('span', { class: 'kbd' }, '⌘/Ctrl + S'), Editor.autosaveOn() ? ' 立刻儲存（停止打字後也會自動存）' : ' 儲存'), h('span', {}, '展開的卡片可以直接改；點卡頭選取卡片後 Tab／Shift+Tab 把它搬進上一張卡片／搬出來。行首打 - 、1. 、# 、> 變清單、標題、引言；**粗體** 打完就轉；貼上 Markdown 直接解析；⌘Z 復原。'), this.canSaveImages() ? h('span', {}, '貼上或拖入圖片會存到模組旁邊的 ', h('code', {}, CONFIG.imageFolder + '/')) : null));
   },
   /* ----- 並排模式（R29）：左邊直觀編輯、右邊原始碼；哪邊在打字就以哪邊為準，停下來 0.3 秒後同步到另一邊 ----- */
   renderSplit(text, mod, wrap) {
@@ -2336,9 +3048,10 @@ const App = {
     wrap.append(split, h('div', { class: 'hint' }, h('span', {}, h('span', { class: 'kbd' }, '⌘/Ctrl + S'), ' 儲存'), h('span', {}, '兩邊都能改：右邊打字，左邊跟著變；左邊改了，右邊的原始碼也會更新。'), this.canSaveImages() ? h('span', {}, '貼上或拖入圖片會存到 ', h('code', {}, Util.join(basePath, CONFIG.imageFolder) + '/')) : null));
     // 原始碼 → 直觀：整份重畫（打字的那邊是原始碼，直觀那邊沒有游標要保留）
     let pendingWysi = false;
-    const redrawWysi = () => {
+    const redrawWysi = async () => {
       pendingWysi = false;
       if (!Editor.open || Editor.mode !== 'split' || Editor.side !== 'source') return;
+      if (Editor.nestedDirty()) { await Editor.save({ auto: true, nested: true }); if (Editor.nestedDirty() || Editor.side !== 'source') return; }   // 子模組的修改只活在畫面上：重畫前先存
       const st = left.scrollTop; left.innerHTML = ''; left.append(this.buildWysiDoc(ta.value, mod)); left.scrollTop = st;
     };
     const toWysi = Util.debounce(redrawWysi, 300);
@@ -2348,9 +3061,7 @@ const App = {
       if (!Editor.open || Editor.mode !== 'split' || Editor.side !== 'wysi' || !Editor.fields) return;
       const st = ta.scrollTop; ta.value = Editor.compose(); ta.scrollTop = st;
     };
-    Editor._toSource = Util.debounce(pushSource, 300);
-    left.addEventListener('input', () => Editor.touch());
-    left.addEventListener('change', () => Editor.touch());
+    Editor._toSource = Util.debounce(pushSource, 300);   // 直觀那邊的改動由 wireField → Editor.touch 通知
     // 在 0.3 秒內就換邊：先把還沒同步的那邊推過去，才不會被另一邊蓋掉
     ta.addEventListener('focus', () => { if (Editor.side === 'wysi') pushSource(); });
     left.addEventListener('mousedown', () => { if (pendingWysi) redrawWysi(); });
@@ -2364,46 +3075,79 @@ const App = {
     window.addEventListener('resize', fit); requestAnimationFrame(fit);
     ta.focus();
   },
-  /* 直觀編輯的文件本體：標題輸入框＋摘要、內文兩個可編輯區（直觀模式與並排模式共用） */
+  /* 直觀編輯的文件本體（直觀模式與並排模式共用）＝可編輯的文章（buildArticle）：標題輸入框＋摘要、內文兩個可編輯區，裡面的卡片是活的（R100） */
   buildWysiDoc(text, mod) {
-    const m = Parse.module(text, mod.path), basePath = Util.dirname(mod.path);
-    const title = h('input', { class: 'wy-title', type: 'text', value: m.title, placeholder: '標題', 'aria-label': '標題', spellcheck: 'false' });
-    const summary = Wysi.field(m.summary, basePath, '摘要：一兩句話說這篇在講什麼（可留白）');
-    const body = Wysi.field(m.body, basePath, '內文：直接打字；行首打 - 、1. 、# 、> 會自動變成清單、標題、引言');
-    Editor.fields = { title, summary, body };
-    const doc = h('div', { class: 'wy-doc' }, title, h('div', { class: 'wy-lbl' }, '摘要'), summary, h('div', { class: 'wy-lbl' }, '內文'), body);
-    const dirty = () => Editor.touch();
-    title.addEventListener('input', dirty);
-    for (const f of [summary, body]) {
-      f.addEventListener('focusin', () => { Editor.activeField = f; });
-      f.addEventListener('input', e => { dirty(); if (e.inputType === 'insertText' && e.data === ' ') Wysi.autoformat(f); this.fieldAutocomplete(f, mod); });
-      f.addEventListener('change', dirty);   // 核取方塊
+    const m = Parse.module(text, mod.path); m.mtime = mod.mtime;
+    History.reset();
+    const doc = Editor.claim(mod, null) || Editor.rootDoc;
+    const root = this.buildArticle(m, { editable: true, doc });
+    Editor.fields = doc.fields; Editor.activeField = doc.fields.body;
+    History.record('init');
+    return root;
+  },
+  /* 一個直觀編輯區的所有監聽（根模組與卡片的摘要／內文共用；test14 也直接拿來接在測試用的欄位上）。
+     事件會從巢狀卡片的區域與卡頭冒泡上來：只處理「最近的區域／卡片就是自己」的事件 */
+  wireField(f, mod, basePath) {
+    const dirty = () => Editor.touch('op', f);
+    const own = e => { const t = e.target; const el = t && (t.nodeType === 1 ? t : t.parentElement); return !el || !el.closest || el.closest('.wy-field, .wy-live') === f; };
+    History.track(f);
+    {
+      f.addEventListener('focusin', e => { if (own(e)) Editor.activeField = f; });
+      f.addEventListener('compositionstart', () => { Editor.composing = true; });
+      f.addEventListener('compositionend', () => {
+        Editor.composing = false;
+        setTimeout(() => {   // Safari 選字確認後字會掉出 <li>（R111）；輸入法打的空白（全形、或走選字）也要觸發「1. 」變清單
+          if (Editor.composing) return;
+          const healed = Wysi.healLists(f), formatted = Wysi.autoformat(f);
+          if (healed || formatted) { if (f._ctx) Cards.numberListCards(f); Editor.touch('op', f); }
+        });
+      });
+      f.addEventListener('input', e => {
+        if (!own(e)) return;
+        if (f.querySelector(':is(p, h1, h2, h3, h4, h5, h6) > :is(ul, ol), div:not(.wy-field) > :is(ul, ol)')) Wysi.unwrapLists(f);   // 瀏覽器把新清單塞進段落裡（R96）
+        if (!Editor.composing && !e.isComposing) Wysi.healLists(f);   // 字掉出 <li>（R111）：選字中不動 DOM
+        Editor.touch(/^(insert(Composition)?Text|delete(Content|Word)(Backward|Forward))$/.test(e.inputType || '') ? 'type' : 'op', f);
+        if (e.inputType === 'insertText' && e.data && /[*`~]/.test(e.data)) Wysi.inlineAutoformat(f);   // **粗體** 打完就轉（R96）
+        if (/^insert(Text|FromComposition|ReplacementText)$/.test(e.inputType || '') && /\s$/.test(e.data || '') && !Editor.composing && !e.isComposing) Wysi.autoformat(f);   // 空白（含全形、不換行空白）
+        if (f._ctx) Cards.numberListCards(f);   // 頁面上的清單記號自己畫（D28）：新打的項目也要有
+        this.fieldAutocomplete(f, mod);
+      });
+      f.addEventListener('change', e => { if (own(e)) dirty(); });   // 核取方塊
       f.addEventListener('blur', () => setTimeout(() => { if (!f.contains(document.activeElement)) Autocomplete.close(); }, 120));
       f.addEventListener('keydown', e => {
+        if (!own(e) || Util.ime(e)) return;   // 輸入法按 Enter 確認選字：不產生下一項、不跳出清單
         if (Autocomplete.key(e)) return;
+        if (History.key(e)) return;   // ⌘Z 復原、⌘⇧Z／Ctrl+Y 取消復原（R97）
+        if (e.key === 'Backspace' && !e.metaKey && !e.ctrlKey && !e.altKey) {   // 項目開頭按 Backspace＝退一層／變回段落（R96）
+          const li = Wysi.inList(f);
+          if (li && Wysi.caretAtStart(li)) { e.preventDefault(); Wysi.outdentItem(f, li); dirty(); return; }
+        }
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); if (Wysi.ctrlEnter(f)) dirty(); return; }   // 照 Notion（R98）
         if (e.key === 'Enter' && !e.shiftKey) {   // 表格格子裡按 Enter＝<br> 換行（R83：Markdown 表格一列一行，真換行會變成新的一列）
           const sel = window.getSelection();
           const n = sel && sel.anchorNode;
           const cell = n && (n.nodeType === 1 ? n : n.parentElement) && (n.nodeType === 1 ? n : n.parentElement).closest('td, th');
-          if (cell && f.contains(cell)) { e.preventDefault(); document.execCommand('insertLineBreak'); dirty(); }
+          if (cell && f.contains(cell)) { e.preventDefault(); document.execCommand('insertLineBreak'); dirty(); return; }
+          const li = Wysi.inList(f);   // 清單項目：一律自己產生下一項（R99）
+          if (li && sel.isCollapsed) { e.preventDefault(); if (Wysi.enterInList(f, li)) dirty(); return; }
         }
         if (e.key === 'Tab') { e.preventDefault(); if (Wysi.inList(f)) Wysi.exec(e.shiftKey ? 'outdent' : 'indent'); dirty(); }
       });
       f.addEventListener('paste', e => {
+        if (!own(e)) return;
         const cd = e.clipboardData; if (!cd) return;
         const files = cd.files;
         if (files && files.length && [...files].some(x => x.type.startsWith('image/'))) { e.preventDefault(); this.handleWysiFiles(files, f, mod); return; }
-        const t = cd.getData('text/plain'); if (t != null) { e.preventDefault(); Wysi.exec('insertText', t); dirty(); }
+        const t = cd.getData('text/plain'); if (t != null) { e.preventDefault(); Wysi.pasteText(f, t, basePath); dirty(); }   // 當 Markdown 解析（R96）
       });
-      f.addEventListener('drop', e => { const files = e.dataTransfer && e.dataTransfer.files; if (files && files.length) { e.preventDefault(); e.stopPropagation(); document.body.classList.remove('dragging'); this.handleWysiFiles(files, f, mod); } });
+      f.addEventListener('drop', e => { if (!own(e)) return; const files = e.dataTransfer && e.dataTransfer.files; if (files && files.length) { e.preventDefault(); e.stopPropagation(); document.body.classList.remove('dragging'); this.handleWysiFiles(files, f, mod); } });
       f.addEventListener('click', e => {
+        if (!own(e)) return;
         const atom = e.target.closest('.wy-atom'); if (!atom || !f.contains(atom)) return;
         e.preventDefault();
-        if (atom.classList.contains('wy-math')) this.editMathAtom(atom, f); else this.openLinkPanel(f, basePath, atom);
+        if (atom.classList.contains('wy-math')) this.editMathAtom(atom, f); else if (atom.classList.contains('wy-diagram')) this.toast('互動圖的內容在原始碼模式裡改'); else this.openLinkPanel(f, basePath, atom);
       });
     }
-    Editor.activeField = body;
-    return doc;
   },
   /* 格式鈕：都靠 execCommand 與幾個小幫手（放在編輯列裡；原始碼模式用 CSS 藏起來） */
   buildWysiTools(mod, basePath) {
@@ -2414,7 +3158,9 @@ const App = {
     const headingSel = h('select', { class: 'sel wy-heading', title: '段落格式', 'aria-label': '段落格式', onmousedown: e => e.stopPropagation(), onchange: e => { const f = field(); Wysi.exec('formatBlock', e.target.value); e.target.value = 'p'; mark(); } },
       h('option', { value: 'p' }, '一般文字'), h('option', { value: 'h2' }, '大標題'), h('option', { value: 'h3' }, '中標題'), h('option', { value: 'h4' }, '小標題'));
     const imgInput = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: e => { if (e.target.files.length) this.handleWysiFiles(e.target.files, field(), mod); e.target.value = ''; } });
+    const hbtn = (label, title, fn) => h('button', { class: 'wy-btn', type: 'button', title, 'aria-label': title, onmousedown: e => e.preventDefault(), onclick: fn }, label);   // 復原鈕不走 btn：按了不能再記一份快照
     const tools = h('span', { class: 'wy-fmt' },
+      hbtn('↶', '復原（⌘Z）', () => History.undo()), hbtn('↷', '取消復原（⌘⇧Z）', () => History.redo()), sep(),
       btn('B', '粗體（⌘B）', () => Wysi.exec('bold'), 'b'),
       btn('I', '斜體（⌘I）', () => Wysi.exec('italic'), 'i'),
       btn('U', '底線（⌘U）', () => Wysi.exec('underline'), 'u'),
@@ -2429,7 +3175,7 @@ const App = {
       sep(),
       btn('連結', '插入連結', f => { const sel = window.getSelection(); const has = sel && !sel.isCollapsed; const url = prompt('連結網址：', 'https://'); if (!url) return; if (has) Wysi.exec('createLink', url); else Wysi.insertHtml(`<a href="${Util.esc(url)}">${Util.esc(url)}</a>&nbsp;`); }),
       btn('圖片', '插入圖片（也可以直接貼上或拖進來）', () => { if (!this.canSaveImages()) { this.toast('這個來源無法儲存圖片', true); return; } imgInput.click(); }),
-      btn('模組', '插入另一個模組（卡片或晶片）', f => this.openLinkPanel(f, basePath, null)),
+      btn('模組', '插入另一個模組（卡片或膠囊）', f => this.openLinkPanel(f, basePath, null)),
       btn('∑ 數學', '插入數學式（TeX）', f => this.editMathAtom(null, f)),
       btn('表格', '插入表格', f => Wysi.insertBlockNode(f, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '欄一'), h('th', {}, '欄二'))), h('tbody', {}, h('tr', {}, h('td', {}, h('br')), h('td', {}, h('br'))))))),
       btn('—', '分隔線', f => Wysi.insertBlockNode(f, h('hr'))),
@@ -2440,15 +3186,16 @@ const App = {
     const imgs = [...files].filter(f => f.type.startsWith('image/') || CONFIG.imageExts.includes(Util.ext(f.name || '')));
     if (!imgs.length) return false;
     if (!this.canSaveImages()) { this.toast('這個來源無法儲存圖片', true); return true; }
+    const owner = field._owner || mod;   // 在哪個模組的區域裡貼圖，就存到那個模組旁邊（R100）
     field.focus();
     for (const f of imgs) {
       try {
-        const rel = await this.saveImage(f, mod);
-        const url = await Store.assetUrl(rel, Util.dirname(mod.path));
+        const rel = await this.saveImage(f, owner);
+        const url = await Store.assetUrl(rel, Util.dirname(owner.path));
         const img = h('img', { src: url || rel, alt: '', dataset: { md: rel } });
         const blk = Wysi.currentBlock(field);
         if (blk && blk.parentNode === field && !blk.textContent.trim()) Wysi.insertNode(img); else Wysi.insertBlockNode(field, h('p', {}, img));
-        Editor.touch(); this.toast('已儲存圖片 ' + rel);
+        Editor.touch('op', field); this.toast('已儲存圖片 ' + rel);
       } catch (e) { this.toast('圖片儲存失敗：' + (e.message || e), true); }
     }
     return true;
@@ -2469,28 +3216,46 @@ const App = {
         const t = ta.value.trim(); if (!t) return;
         const node = Wysi.mathAtom(t, blockCb.checked); if (!node) return;
         if (atom) atom.replaceWith(node); else { this.restoreRange(field, savedRange); if (blockCb.checked) Wysi.insertBlockNode(field, node); else { Wysi.insertNode(node); Wysi.insertNode(document.createTextNode(' ')); } }
-        Wysi.tidy(field); Editor.touch(); this.closePanel();
+        Wysi.tidy(field); Editor.touch('op', field); this.closePanel();
       } },
-      atom ? { label: '刪除', fn: () => { atom.remove(); Wysi.tidy(field); Editor.touch(); this.closePanel(); } } : null,
+      atom ? { label: '刪除', fn: () => { atom.remove(); Wysi.tidy(field); Editor.touch('op', field); this.closePanel(); } } : null,
       { label: '取消', fn: () => this.closePanel() }]);
     ta.focus();
   },
-  /* 模組連結：搜尋模組、選模式、卡片或晶片；atom 不為 null 時是修改既有的 */
+  /* 模組連結：搜尋模組、選模式、卡片或膠囊；atom 不為 null 時是修改既有的（舊式原子或活的卡片／膠囊） */
   openLinkPanel(field, basePath, atom) {
+    if (field && field._ctx) basePath = field._ctx.basePath;   // 在哪個模組的區域裡插，連結就相對於那個模組的資料夾
+    const owner = (field && field._owner) || Editor.mod, selfId = (owner || {}).id;
     let ref = { target: '', mode: 2, label: null }, block = true;
-    if (atom) { const m = /^(!?)\[\[([^\[\]\n`]+?)\]\]$/.exec(atom.dataset.md || ''); if (m) ref = Refs.parse(m[2], !!m[1]); block = atom.tagName === 'DIV'; }
-    const q = h('input', { class: 'wy-q', type: 'search', placeholder: '搜尋模組名稱或路徑…', autocomplete: 'off' }); q.value = ref.target;
+    if (atom) { const m = /^(!?)\[\[([^\[\]\n`]+?)\]\]$/.exec(atom.dataset.md || ''); if (m) ref = Refs.parse(m[2], !!m[1]); block = atom.tagName === 'DIV' || atom.tagName === 'SECTION'; }
+    const q = h('input', { class: 'wy-q', type: 'search', placeholder: '搜尋模組，或打新名字建立子模組…', autocomplete: 'off' }); q.value = ref.target;
     const list = h('div', { class: 'wy-results' });
     const modeSel = h('select', { class: 'sel' }, h('option', { value: '1' }, '只顯示標題'), h('option', { value: '2' }, '標題＋摘要'), h('option', { value: '3' }, '標題＋摘要＋內文')); modeSel.value = String(ref.mode || 1);
-    const formSel = h('select', { class: 'sel' }, h('option', { value: 'card' }, '卡片（獨立一行）'), h('option', { value: 'chip' }, '晶片（句子中間）')); formSel.value = block ? 'card' : 'chip';
+    const formSel = h('select', { class: 'sel' }, h('option', { value: 'card' }, '卡片（獨立一行）'), h('option', { value: 'chip' }, '膠囊（句子中間）')); formSel.value = block ? 'card' : 'chip';
     const styleSel = h('select', { class: 'sel', title: '外觀' }, h('option', { value: 'card' }, '外觀：卡片'), h('option', { value: 'flat' }, '外觀：膠囊（和清單項目平行）'), h('option', { value: 'group' }, '外觀：群組縮排（無框、內容縮排）')); styleSel.value = (ref.style === 'flat' || ref.style === 'group') ? ref.style : 'card';
     const label = h('input', { class: 'wy-q', type: 'text', placeholder: '顯示文字（留白＝模組標題）' }); label.value = ref.label || '';
-    let picked = ref.target;
+    let picked = ref.target, modeTouched = false, busy = false;
+    const mode0 = modeSel.value;
+    modeSel.addEventListener('change', () => { modeTouched = true; });
+    /* 打的字是已有的模組（點清單、或剛好是它的路徑／這一層的子模組）→ 連過去；否則＝新名字，建在目前模組底下（R107）。
+       含 / 的名字照打的路徑從根目錄放 */
+    const target = () => (picked || q.value).trim();
+    const existing = t => { const id = Util.pathToId(t); return (id && (Store.modules.get(id) || Store.modules.get(Util.join(basePath, id)) || (owner && Store.modules.get(owner.id + '/' + id)))) || null; };
+    const newId = t => { const n = Util.norm(t).replace(/\.md$/i, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''); return n.includes('/') || !owner ? n : owner.id + '/' + n; };
+    const badId = id => !id || /[|\[\]#]/.test(id) || id.split('/').some(seg => !seg.trim() || seg.startsWith('.'));
+    const okLabel = isNew => (isNew ? '建立並' : '') + (atom ? '更新' : '插入');
     const renderList = () => {
       const s = q.value.trim().toLowerCase(); list.innerHTML = '';
-      const mods = Store.list().filter(m => m.id !== Editor.mod.id && (!s || (m.title + ' ' + m.path).toLowerCase().includes(s))).slice(0, 40);
-      if (!mods.length) { list.append(h('div', { class: 'note', style: 'padding:6px 8px' }, s ? '沒有符合的模組；按「插入」會連到這個名稱（檔案還不存在時顯示為壞連結）' : '沒有模組')); }
+      const t = target(), isNew = !!t && !existing(t) && App.canEdit();
+      if (isNew) {
+        const id = newId(t), bad = badId(id);
+        list.append(h('button', { type: 'button', class: 'wy-result wy-new', disabled: bad, onclick: () => submit() }, h('span', { class: 'wy-rt' }, bad ? '名稱不能空白、不能含 | [ ] #' : '＋ 建立新模組「' + Util.basename(id) + '」'), h('span', { class: 'wy-rp' }, id + '.md')));
+      }
+      const mods = Store.list().filter(m => m.id !== selfId && (!s || (m.title + ' ' + m.path).toLowerCase().includes(s))).slice(0, 40);
+      if (!mods.length && !isNew) { list.append(h('div', { class: 'note', style: 'padding:6px 8px' }, s ? '沒有符合的模組；按「' + okLabel(false) + '」會連到這個名稱（檔案還不存在時顯示為壞連結）' : '沒有模組')); }
       for (const m of mods) list.append(h('button', { type: 'button', class: 'wy-result' + (m.id === picked ? ' on' : ''), onclick: () => { picked = m.id; q.value = m.id; renderList(); } }, h('span', { class: 'wy-rt', html: Util.titleHtml(m.title) }), h('span', { class: 'wy-rp' }, m.path)));
+      if (!modeTouched) modeSel.value = isNew ? '3' : mode0;   // 新模組還是空的：預設全文，插進來就能直接寫內文
+      const ok = this._panel && this._panel.querySelector('.btn.primary'); if (ok) ok.textContent = okLabel(isNew);
     };
     q.addEventListener('input', () => { picked = q.value.trim(); renderList(); });
     renderList();
@@ -2503,16 +3268,104 @@ const App = {
       const parts = [t]; if (mode !== '標題') parts.push(mode); if (styleSel.value === 'flat') parts.push('膠囊'); else if (styleSel.value === 'group') parts.push('群組縮排'); if (label.value.trim()) parts.push(label.value.trim());
       return `[[${parts.join('|')}]]`;
     };
+    const dropAtom = () => { if (atom._card) atom._card.remove(); atom.remove(); };   // 膠囊就地展開的卡片一起拿掉
+    const submit = async () => {
+      const t = target(); if (!t || busy) return;
+      let created = null;
+      if (!existing(t) && App.canEdit()) {   // 新名字：先存出模組檔（不跳頁），再插連結
+        const id = newId(t); if (badId(id)) return this.toast('名稱不能空白、不能含 | [ ] #', true);
+        busy = true;
+        try { created = await this.saveNewModule(id); } catch (e) { busy = false; return this.toast('建立失敗：' + (e.message || e), true); }
+        picked = created.id;
+      }
+      const raw = build(); if (!raw) return;
+      const node = this.linkNode(field, raw, formSel.value === 'card');
+      if (atom) { if (atom._card) atom._card.remove(); atom.replaceWith(node); } else { this.restoreRange(field, savedRange); if (formSel.value === 'card') Wysi.insertBlockNode(field, node); else { Wysi.insertNode(node); Wysi.insertNode(document.createTextNode(' ')); } }
+      Wysi.tidy(field); Editor.touch('op', field); this.closePanel();
+      if (created) {
+        this.toast('已建立 ' + created.path);
+        const body = node.querySelector && node.querySelector(':scope > .card-body.wy-field'); if (body) Wysi.placeCaretAtEnd(body);   // 游標放進新模組的內文，接著打字
+      }
+    };
     this.showPanel(atom ? '修改模組連結' : '插入模組', [q, list, h('div', { class: 'wy-row' }, modeSel, formSel, styleSel), label], [
-      { label: atom ? '更新' : '插入', primary: true, fn: () => {
-        const raw = build(); if (!raw) return;
-        const node = Wysi.atomFromRaw(raw, formSel.value === 'card', basePath);
-        if (atom) atom.replaceWith(node); else { this.restoreRange(field, savedRange); if (formSel.value === 'card') Wysi.insertBlockNode(field, node); else { Wysi.insertNode(node); Wysi.insertNode(document.createTextNode(' ')); } }
-        Wysi.tidy(field); Editor.touch(); this.closePanel();
-      } },
-      atom ? { label: '刪除', fn: () => { atom.remove(); Wysi.tidy(field); Editor.touch(); this.closePanel(); } } : null,
+      { label: okLabel(false), primary: true, fn: () => submit() },
+      atom ? { label: '拿掉連結', fn: () => { dropAtom(); Wysi.tidy(field); Editor.touch('op', field); this.closePanel(); } } : null,
       { label: '取消', fn: () => this.closePanel() }]);
     q.focus(); q.select();
+  },
+  /* 一段 [[…]] 在可編輯區裡的節點（R100）：區域有頁面脈絡（_ctx）就是活的卡片／膠囊／找不到的模組，否則是舊式原子（test14 那種獨立欄位） */
+  linkNode(field, raw, block) {
+    raw = String(raw || '').trim();
+    const ctx = field && field._ctx;
+    if (!ctx) return Wysi.atomFromRaw(raw, block, (field && field._basePath) || '');
+    const m = /^(!?)\[\[([^\[\]\n`]+?)\]\]$/.exec(raw);
+    const ref = m ? Refs.parse(m[2], !!m[1]) : { target: raw, mode: 1, style: 'card', label: null, opts: [] };
+    ref.raw = raw; ref.index = null;
+    const mod = Store.resolve(ref.target, ctx.basePath);
+    field._occ = (field._occ || 0) + 1;
+    if (!mod) return Cards.missing(ref, ctx, block);
+    return block ? Cards.card(mod, ref, ctx, 'n' + field._occ) : Cards.chip(ref, mod, ctx, 'n' + field._occ);
+  },
+  /* 卡片的 ✎、膠囊的 ✎（可編輯頁面）：改這段連結 */
+  editLink(atom) { const field = atom.closest('.wy-field'); if (field) this.openLinkPanel(field, field._basePath || '', atom); },
+  /* 選取的卡片按 Tab／Shift+Tab（R101、D54）：堆疊子模組取代縮排——
+     Tab＝這個模組搬進上一張卡片的資料夾，連結也從這裡移到那張卡片的內文末尾；Shift+Tab＝搬出到上層卡片所在的資料夾、接在上層卡片後面。
+     用檔案做（Refactor.renameTree＋LinkWriter），做之前先把沒存的修改寫回，做完整頁重畫 */
+  async nestCard(el, inward) {
+    if (!Editor.open || !this.canEdit() || el.dataset.inline) return;
+    const mod = Store.modules.get(el.dataset.id), field = el.closest('.wy-field');
+    if (!mod || !field || !el._parent) return;
+    if (Editor.dirty) { await Editor.save({ auto: true }); if (Editor.dirty) { this.toast('先儲存失敗的修改，才能搬移', true); return; } }
+    const owner = Store.modules.get(el._parent); if (!owner) return;
+    const tops = f => [...f.querySelectorAll('.wy-live[data-md]:not(.wy-skip)')].filter(x => x.parentElement.closest('.wy-field') === f);
+    try {
+      if (inward) {
+        const cards = tops(field).filter(x => x.classList.contains('card')), prev = cards[cards.indexOf(el) - 1];
+        if (!prev) { this.toast('前面沒有卡片可以縮進去（Tab＝變成上一張卡片的子模組）', true); return; }
+        const into = Store.modules.get(prev.dataset.id);
+        if (!into || into === mod || into.id.startsWith(mod.id + '/')) { this.toast('不能搬進這張卡片', true); return; }
+        await this.moveLink({ from: owner, fromField: field, fromEl: el, to: into, newId: into.id + '/' + Util.basename(mod.id), mod, tops, expand: into.id });
+      } else {
+        const hostCard = field.closest('.card.wy-live');
+        if (!hostCard || hostCard.dataset.inline) { this.toast('這張卡片已經在最外層（Shift+Tab＝搬出到上一層）', true); return; }
+        const hostField = hostCard.closest('.wy-field'), grand = Store.modules.get(hostCard._parent);
+        if (!hostField || !grand) return;
+        const dir = Util.dirname(owner.path);
+        await this.moveLink({ from: owner, fromField: field, fromEl: el, to: grand, newId: (dir ? dir + '/' : '') + Util.basename(mod.id), mod, tops, after: hostCard, afterField: hostField });
+      }
+    } catch (e) { console.warn(e); this.toast('搬移失敗：' + (e.message || e), true); }
+  },
+  async moveLink(o) {
+    const { from, to, mod, tops } = o;
+    const fileIdx = (owner, field, el) => { const k = tops(field).indexOf(el), li = owner.linkIndex || { pre: 0, summary: 0 }; if (k < 0) throw new Error('對不到畫面上的連結'); return field._part === 'summary' ? li.pre + k : (k < li.pre ? k : li.summary + k); };
+    const j = fileIdx(from, o.fromField, o.fromEl);
+    const link0 = Refs.cards(from.raw)[j];
+    if (!link0 || Store.resolve(link0.target, Util.dirname(from.path)) !== mod) throw new Error('對不到檔案裡的連結，請重新整理再試');
+    const jA = o.after ? fileIdx(to, o.afterField, o.after) : null;
+    // 1. 搬檔案（含它底下整串），連到它的連結都被改寫（含 from 裡的這一個）
+    const r = await Refactor.renameTree(mod, o.newId);
+    const moved = Store.modules.get(r.id), fresh = Store.modules.get(from.id);
+    const link = Refs.cards(fresh.raw)[j];
+    if (!link || Store.resolve(link.target, Util.dirname(fresh.path)) !== moved) throw new Error('搬檔後對不到連結');
+    // 2. 從原位置拿掉
+    const out1 = LinkWriter.removeLink(fresh.raw, j, link.raw);
+    await this.saveText(fresh, out1);
+    // 3. 放進目標：縮進去＝接在目標內文末尾；拉出來＝接在上層卡片的連結後面
+    const dest = Store.modules.get(to.id);
+    const nr = Refs.build({ ...link, target: Store.linkTarget(moved.id, Util.dirname(dest.path)) });
+    let out2;
+    if (o.after) { const la = Refs.cards(dest.raw)[jA]; if (!la) throw new Error('對不到上層卡片的連結'); out2 = LinkWriter.insertAfter(dest.raw, jA, la.raw, Refs.escape(nr, la)); }
+    else { const pm = Parse.module(dest.raw, dest.path); out2 = Editor.composeText(Parse.frontmatter(dest.raw).raw, pm.title, pm.summary, (pm.body ? pm.body + '\n\n' : '') + nr); }
+    await this.saveText(dest, out2);
+    Store.reindex(); this.renderSidebar(); this.updateCache();
+    const st = this.captureState(); this.show(this.currentId, true); this.restoreState(st);
+    if (o.expand) { const c = this.page.querySelector(`.card.wy-live[data-id="${CSS.escape(o.expand)}"]`); if (c && +c.dataset.mode < 3) c._setMode(3); }
+    const movedEl = this.page.querySelector(`.card.wy-live[data-id="${CSS.escape(moved.id)}"]`); if (movedEl) { movedEl.focus(); movedEl.scrollIntoView({ block: 'nearest' }); }
+    this.toast(o.after ? `已把 ${moved.path} 搬出到 ${dest.path} 底下` : `已把 ${moved.path} 搬進 ${dest.path}`);
+  },
+  async saveText(mod, text) {
+    const r = await this.source.save(mod.path, text);
+    const nm = Parse.module(text, mod.path); nm.mtime = (r && r.mtime) || Date.now(); Store.upsert(nm); return nm;
   },
   saveRange(field) { const sel = window.getSelection(); if (sel && sel.rangeCount && field.contains(sel.getRangeAt(0).startContainer)) return sel.getRangeAt(0).cloneRange(); return null; },
   restoreRange(field, range) { field.focus(); const sel = window.getSelection(); sel.removeAllRanges(); if (range) sel.addRange(range); else Wysi.placeCaretAtEnd(field); },
@@ -2520,7 +3373,7 @@ const App = {
     this.closePanel();
     const panel = h('div', { class: 'wy-panel', role: 'dialog', 'aria-label': title }, h('div', { class: 'wy-panel-title' }, title), ...bodyEls,
       h('div', { class: 'wy-row' }, actions.filter(Boolean).map(a => h('button', { type: 'button', class: 'btn' + (a.primary ? ' primary' : ''), onclick: a.fn }, a.label))));
-    panel.addEventListener('keydown', e => { if (e.key === 'Escape') this.closePanel(); if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); const p = panel.querySelector('.btn.primary'); if (p) p.click(); } });
+    panel.addEventListener('keydown', e => { if (e.key === 'Escape') this.closePanel(); if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && !Util.ime(e)) { e.preventDefault(); const p = panel.querySelector('.btn.primary'); if (p) p.click(); } });
     const tb = top ? this.page.querySelector('.toolbar') : null, tools = this.page.querySelector('.wy-tools');
     if (tb) tb.after(panel); else if (tools) tools.after(panel); else this.page.append(panel);
     this._panel = panel;
@@ -2543,13 +3396,16 @@ const App = {
     if (!name || name.split('/').some(s => !s.trim() || s === '..' || s === '.')) { this.toast('名稱不合法', true); return; }
     const exist = Store.resolve(name);
     if (exist) { location.hash = Util.hashFor(exist.id); return; }
-    const path = name + '.md', text = CONFIG.newModuleTemplate(Util.basename(name));
-    try {
-      const r = await this.source.save(path, text);
-      const m = Parse.module(text, path); m.mtime = (r && r.mtime) || Date.now();
-      Store.upsert(m); Store.reindex(); this.renderSidebar(); this.updateCache();
-      this.toast('已建立 ' + path); this.edit(m.id);
-    } catch (e) { this.toast('建立失敗：' + (e.message || e), true); }
+    try { const m = await this.saveNewModule(name); this.toast('已建立 ' + m.path); this.edit(m.id); }
+    catch (e) { this.toast('建立失敗：' + (e.message || e), true); }
+  },
+  /* 存出一個新模組檔（樣板：標題＋空的摘要與內文）、加進索引；回傳模組，失敗丟錯。新增模組與「模組」面板（R107）共用 */
+  async saveNewModule(id) {
+    const path = id + '.md', text = CONFIG.newModuleTemplate(Util.basename(id));
+    const r = await this.source.save(path, text);
+    const m = Parse.module(text, path); m.mtime = (r && r.mtime) || Date.now();
+    Store.upsert(m); Store.reindex(); this.renderSidebar(); this.updateCache();
+    return m;
   },
 
   /* ---------- 側欄：樹狀（R24、D22）；有搜尋字時改平面列表 ---------- */
@@ -2728,7 +3584,7 @@ const App = {
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = this.$('srcMenu'); if (m) m.open = false; } });
     this.$('newBtn').addEventListener('click', () => this.newModule());
     this.$('brand').addEventListener('click', e => { e.preventDefault(); if (!this.source) return; const id = this.homeId(); if (id) { if (location.hash === Util.hashFor(id)) this.onHash(); else location.hash = Util.hashFor(id); } });
-    this.$('search').addEventListener('input', Util.debounce(() => { this.renderSidebar(); if (this.currentId && !Editor.open) this.refresh(); }, 120));
+    this.$('search').addEventListener('input', Util.debounce(() => { this.renderSidebar(); if (this.currentId) this.refresh(); }, 120));   // 可編輯頁面也重畫高亮（有未儲存的修改時 refresh 自己會略過）
     this.page.addEventListener('click', e => { const a = e.target.closest('a.card-title, a.chip-go, a.mod-link'); if (a && !a.closest('.backlinks, .crumbs')) this._navFrom = this.currentId; });   // 麵包屑：記住從哪一頁點進去
     this.$('search').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; this.renderSidebar(); e.target.blur(); } });
     this.$('pickFiles').addEventListener('change', e => { if (e.target.files.length) this.loadEntries(FilesSource.fromInput(e.target.files)); e.target.value = ''; });
@@ -2744,6 +3600,14 @@ const App = {
       e.preventDefault();
       try { this.loadEntries(await FilesSource.fromDrop(e.dataTransfer)); } catch (err) { this.toast('讀取失敗：' + (err.message || err), true); }
     });
+    document.addEventListener('compositionend', () => { Util.compEnd = performance.now(); }, true);   // Util.ime 用（R111）
+    document.addEventListener('selectionchange', () => {   // 卡片前後給游標用的空段落（R113）平常高度 0，游標進去才張開（R117）：標記游標所在的段落
+      const sel = getSelection(); let n = sel && sel.rangeCount ? sel.anchorNode : null; if (n && n.nodeType === 3) n = n.parentNode;
+      const p = n && n.closest ? n.closest('.wy-field p') : null;
+      for (const old of document.querySelectorAll('p.wy-caret')) if (old !== p) old.classList.remove('wy-caret');
+      if (p) p.classList.add('wy-caret');
+      for (const sp of document.querySelectorAll('p.wy-sp')) if (!(sp.childNodes.length === 1 && sp.firstChild.nodeType === 1 && sp.firstChild.tagName === 'BR')) sp.classList.remove('wy-sp');   // 打了字就不是空段落
+    });
     document.addEventListener('keydown', e => {
       const tag = (e.target.tagName || '').toLowerCase();
       const typing = tag === 'input' || tag === 'textarea' || e.target.isContentEditable;
@@ -2751,7 +3615,7 @@ const App = {
       if (e.key === '/' && !typing) { e.preventDefault(); this.$('search').focus(); }
     });
     window.addEventListener('beforeunload', e => { if (Editor.open && Editor.dirty) { e.preventDefault(); e.returnValue = ''; } });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.writeCache(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (Editor.open && Editor.dirty && Editor.autosaveOn()) Editor.save({ auto: true }); this.writeCache(); } });
   },
   updateChrome() {
     this.$('newBtn').hidden = !this.canEdit();

@@ -131,7 +131,7 @@ await body.locator('p').last().click();   // 最後一個（空的）段落；�
 await page.keyboard.type('提到 [[待');
 await page.waitForSelector('.ac-pop .ac-item');
 await page.keyboard.press('Enter');
-await page.waitForFunction(() => [...document.querySelectorAll('.wy-field .wy-chip')].some(c => c.dataset.md === '[[待辦]]'), null, { timeout: 4000 });
+await page.waitForFunction(() => [...document.querySelectorAll('.wy-field .chip[data-md]')].some(c => c.dataset.md === '[[待辦]]'), null, { timeout: 4000 });   // R100：活的膠囊
 await page.click('.toolbar >> text=取消');   // 放棄（dialog 自動接受）
 await page.waitForSelector('.root');
 
@@ -139,8 +139,9 @@ await page.waitForSelector('.root');
 await go('專案/待辦'); await title('待辦');
 await page.click('.toolbar >> text=編輯'); await page.waitForSelector('.editor');
 await page.click('.ed-bar .mode-seg button[data-mode="source"]'); await page.waitForSelector('.editor textarea');
+await page.evaluate(() => { CONFIG.autosave = 'off'; });   // 這段要驗草稿：關掉 R100 的自動存檔，否則 2 秒後就寫進檔案了
 await page.locator('.editor textarea').focus(); await page.keyboard.press('Control+End'); await page.keyboard.type('\n草稿裡打的字\n');
-await page.waitForTimeout(1500);   // autosave 1 秒
+await page.waitForTimeout(1500);   // 草稿 1 秒
 await page.reload(); await page.waitForSelector('.root');   // 沒存就離開（beforeunload 自動接受）
 await page.click('.toolbar >> text=編輯'); await page.waitForSelector('.editor');
 await page.waitForSelector('#editBanner:not([hidden])');
@@ -204,7 +205,7 @@ assert.ok(t.includes('![](../圖片/b.png)'), '抽出後圖片路徑要改成相
 assert.ok(!t.includes('## 摘要'), '不自動產生摘要');
 let tav = await page.$eval('.editor textarea', el => el.value);
 assert.ok(tav.includes('[[計畫/細節甲]]') && !tav.includes('細節乙'), tav);
-await page.click('.ed-bar .btn.primary');   // 儲存
+await page.click('.ed-bar >> text=完成');   // 存檔並回閱讀畫面（「儲存」會留在編輯器，R96）
 await page.waitForFunction(() => window.__fileText('專案/計畫.md').includes('[[計畫/細節甲]]'));
 // 併回：卡片工具列的併回鈕 → 內容回到連結處、原檔刪除
 await page.waitForSelector('.root-body .card[data-id="專案/計畫/細節甲"]');
