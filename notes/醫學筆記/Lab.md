@@ -11,7 +11,7 @@
 
 [[Lab/DNA electrophoresis|摘要]]
 
-[[Lab/qPCR|摘要]]
+[[Lab/qPCR]]
 
 flow cytometry
 

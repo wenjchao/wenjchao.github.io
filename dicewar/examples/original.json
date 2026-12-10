@@ -1,0 +1,37 @@
+{
+  "game": {
+    "players": 6,
+    "territories": 30,
+    "seed": null,
+    "map_style": "original",
+    "max_turns": 2000,
+    "max_steps": 30000
+  },
+  "controllers": [
+    "human",
+    "original",
+    "original",
+    "original",
+    "original",
+    "original"
+  ],
+  "heuristic": {
+    "attack_threshold": 0.68,
+    "full_stack_threshold": 0.43,
+    "probability_weight": 4.0,
+    "friendly_weight": 0.15,
+    "exposure_penalty": 0.1,
+    "elimination_bonus": 0.8,
+    "full_stack_bonus": 0.25,
+    "noise": 0.2,
+    "exposure_min_dice": 3
+  },
+  "presentation": {
+    "ai_delay_ms": 200,
+    "roll_ms": 250,
+    "hold_ms": 180,
+    "supply_ms": 25,
+    "sound": true,
+    "show_ids": false
+  }
+}

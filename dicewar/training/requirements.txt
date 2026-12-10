@@ -1,0 +1,3 @@
+# Optional training only. Reproduced on CPython 3.12, macOS arm64, CPU.
+torch==2.14.0
+numpy==2.5.3

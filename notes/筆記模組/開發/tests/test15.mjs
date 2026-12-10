@@ -178,7 +178,10 @@ assert.equal(await page.$eval(CARD('父/丙'), c => c.dataset.mode), '2');
 /* 八之三、「模組」面板打新名字＝建立子模組（R107）：檔案放在目前模組底下、不跳頁；預設全文、游標進新模組的內文 */
 await caretEnd('.root > .root-body');
 await page.click('.wy-tools button[title="插入另一個模組（卡片或膠囊）"]');
+assert.equal(await page.$eval('.wy-panel .wy-panel-title', e => e.textContent), '插入或建立模組', 'R123：面板標題說得出能建立');
+assert.equal(await page.$eval('.wy-panel .wy-result.wy-hint .wy-rp', e => e.textContent), '戊/新名字.md', 'R123：還沒打字就有「＋ 建立新模組」提示列');
 await page.fill('.wy-panel .wy-q[type="search"]', '新子');
+assert.ok(!(await page.$('.wy-panel .wy-result.wy-hint')), '打了名字提示列換成建立列');
 assert.equal(await page.$eval('.wy-panel .wy-result.wy-new .wy-rp', e => e.textContent), '戊/新子.md', '建立列寫出完整路徑');
 assert.equal(await page.$eval('.wy-panel .btn.primary', b => b.textContent), '建立並插入');
 await page.press('.wy-panel .wy-q[type="search"]', 'Enter');

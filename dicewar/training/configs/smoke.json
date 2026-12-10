@@ -1,0 +1,8 @@
+{
+  "seed": 42,
+  "game": {"players": 3, "territories": 12, "max_turns": 100, "max_steps": 300},
+  "model": {"hidden_size": 32, "layers": 2},
+  "opponents": {"mode": "builtin", "original_weight": 1.0, "heuristic_weight": 1.0, "random_weight": 1.0},
+  "self_play": {"num_envs": 2, "pool_size": 3, "snapshot_interval": 1},
+  "ppo": {"rollout_steps": 128, "minibatch_size": 32, "epochs": 2}
+}

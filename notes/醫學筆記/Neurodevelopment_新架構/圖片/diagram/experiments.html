@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>互動圖：實驗</title>
+<style>
+  :root {
+    --ink: #1B2130; --ink-2: #5B6472; --ink-3: #8A93A2;
+    --line: #DDE1E7; --line-2: #ECEFF3; --accent: #2C4F9E; --card: #FFFFFF;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ink: #E4E7EC; --ink-2: #A3ABB8; --ink-3: #6F7887;
+    --line: #2D333D; --line-2: #262B34; --accent: #8DA7EA; --card: #1B1F26;
+    color-scheme: dark;
+  }
+  html, body { margin: 0; background: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    color: var(--ink); font-size: 15px; line-height: 1.55;
+  }
+  .wrap { position: relative; padding: 2px 2px 10px; }
+  .head { display: flex; align-items: baseline; gap: .5em; flex-wrap: wrap; margin: 0 0 4px; }
+  .head b { color: var(--accent); }
+  .head .btn { margin-left: auto; }
+  .head .btn[hidden] { display: none; }
+  svg { width: 100%; height: auto; display: block; }
+  button { font: inherit; color: var(--ink); }
+  .btn { font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  .chips[hidden] { display: none; }
+  .chips button { font-size: 13.5px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .chips button.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .qbox { border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; margin: 4px 0 8px; }
+  #figBox { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin: 0 0 8px; background: var(--card); }
+  #figBox[hidden] { display: none; }
+  .fig-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 6px 0; }
+  .figs figure { margin: 0; }
+  .figs img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: zoom-in; }
+  .figs figure.big { grid-column: 1 / -1; }
+  .figs figure.big img { cursor: zoom-out; }
+  .pop { position: absolute; z-index: 5; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: 0 6px 22px rgba(0,0,0,.18); padding: 6px 10px; font-size: 13.5px; }
+  .pop[hidden] { display: none; }
+  .pop p { margin: 2px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><button class="btn" id="figBtn" type="button">課本的圖</button></div>
+  <div class="chips" id="chips"></div>
+  <div class="chips" id="sub" hidden></div>
+  <div class="qbox"><b>先猜：</b><span id="q"></span></div>
+  <div id="figBox" hidden></div>
+  <svg id="exp" viewBox="0 0 800 200" role="img" aria-label="正常和實驗後的比較"></svg>
+  <p><button class="btn" id="reveal" type="button">看結果</button></p>
+</div>
+<!-- 圖的內容在筆記 .md 的 diagram 區塊（檢查時可以直接打開：experiments.html?md=筆記的路徑）；這裡只是共用的外框 -->
+<script src="core.js"></script>
+<script src="parse.js"></script>
+<script>DG.boot();</script>
+<script src="experiments.js"></script>
+</body>
+</html>

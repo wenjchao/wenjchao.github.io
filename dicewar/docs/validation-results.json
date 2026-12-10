@@ -1,0 +1,856 @@
+{
+  "app_version": "0.2.0",
+  "python_version": "3.9.6",
+  "batch": {
+    "app_version": "0.2.0",
+    "python_version": "3.9.6",
+    "games": 100,
+    "config": {
+      "controllers": [
+        "heuristic",
+        "heuristic",
+        "heuristic",
+        "heuristic",
+        "heuristic",
+        "heuristic"
+      ],
+      "territories": 30,
+      "seed": 100,
+      "max_turns": 2000,
+      "max_steps": 30000,
+      "map_style": "classic",
+      "heuristic": {
+        "attack_threshold": 0.68,
+        "full_stack_threshold": 0.43,
+        "probability_weight": 4.0,
+        "friendly_weight": 0.15,
+        "exposure_penalty": 0.1,
+        "elimination_bonus": 0.8,
+        "full_stack_bonus": 0.25,
+        "noise": 0.2,
+        "exposure_min_dice": 3
+      }
+    },
+    "wins": [
+      23,
+      25,
+      12,
+      16,
+      17,
+      7
+    ],
+    "truncated": 0,
+    "mean_steps": 356.4,
+    "seconds": 8.939,
+    "episodes": [
+      {
+        "episode": 0,
+        "seed": 100,
+        "winner": 3,
+        "steps": 545,
+        "turns": 104,
+        "truncated": false
+      },
+      {
+        "episode": 1,
+        "seed": 101,
+        "winner": 1,
+        "steps": 550,
+        "turns": 105,
+        "truncated": false
+      },
+      {
+        "episode": 2,
+        "seed": 102,
+        "winner": 1,
+        "steps": 290,
+        "turns": 77,
+        "truncated": false
+      },
+      {
+        "episode": 3,
+        "seed": 103,
+        "winner": 0,
+        "steps": 344,
+        "turns": 75,
+        "truncated": false
+      },
+      {
+        "episode": 4,
+        "seed": 104,
+        "winner": 3,
+        "steps": 441,
+        "turns": 71,
+        "truncated": false
+      },
+      {
+        "episode": 5,
+        "seed": 105,
+        "winner": 0,
+        "steps": 542,
+        "turns": 100,
+        "truncated": false
+      },
+      {
+        "episode": 6,
+        "seed": 106,
+        "winner": 3,
+        "steps": 178,
+        "turns": 39,
+        "truncated": false
+      },
+      {
+        "episode": 7,
+        "seed": 107,
+        "winner": 1,
+        "steps": 427,
+        "turns": 93,
+        "truncated": false
+      },
+      {
+        "episode": 8,
+        "seed": 108,
+        "winner": 3,
+        "steps": 378,
+        "turns": 80,
+        "truncated": false
+      },
+      {
+        "episode": 9,
+        "seed": 109,
+        "winner": 3,
+        "steps": 495,
+        "turns": 93,
+        "truncated": false
+      },
+      {
+        "episode": 10,
+        "seed": 110,
+        "winner": 3,
+        "steps": 209,
+        "turns": 46,
+        "truncated": false
+      },
+      {
+        "episode": 11,
+        "seed": 111,
+        "winner": 0,
+        "steps": 228,
+        "turns": 57,
+        "truncated": false
+      },
+      {
+        "episode": 12,
+        "seed": 112,
+        "winner": 4,
+        "steps": 234,
+        "turns": 56,
+        "truncated": false
+      },
+      {
+        "episode": 13,
+        "seed": 113,
+        "winner": 2,
+        "steps": 369,
+        "turns": 66,
+        "truncated": false
+      },
+      {
+        "episode": 14,
+        "seed": 114,
+        "winner": 4,
+        "steps": 266,
+        "turns": 60,
+        "truncated": false
+      },
+      {
+        "episode": 15,
+        "seed": 115,
+        "winner": 4,
+        "steps": 318,
+        "turns": 65,
+        "truncated": false
+      },
+      {
+        "episode": 16,
+        "seed": 116,
+        "winner": 3,
+        "steps": 521,
+        "turns": 104,
+        "truncated": false
+      },
+      {
+        "episode": 17,
+        "seed": 117,
+        "winner": 0,
+        "steps": 347,
+        "turns": 80,
+        "truncated": false
+      },
+      {
+        "episode": 18,
+        "seed": 118,
+        "winner": 4,
+        "steps": 415,
+        "turns": 84,
+        "truncated": false
+      },
+      {
+        "episode": 19,
+        "seed": 119,
+        "winner": 1,
+        "steps": 564,
+        "turns": 114,
+        "truncated": false
+      },
+      {
+        "episode": 20,
+        "seed": 120,
+        "winner": 5,
+        "steps": 396,
+        "turns": 87,
+        "truncated": false
+      },
+      {
+        "episode": 21,
+        "seed": 121,
+        "winner": 2,
+        "steps": 315,
+        "turns": 66,
+        "truncated": false
+      },
+      {
+        "episode": 22,
+        "seed": 122,
+        "winner": 4,
+        "steps": 306,
+        "turns": 62,
+        "truncated": false
+      },
+      {
+        "episode": 23,
+        "seed": 123,
+        "winner": 4,
+        "steps": 607,
+        "turns": 112,
+        "truncated": false
+      },
+      {
+        "episode": 24,
+        "seed": 124,
+        "winner": 0,
+        "steps": 309,
+        "turns": 62,
+        "truncated": false
+      },
+      {
+        "episode": 25,
+        "seed": 125,
+        "winner": 4,
+        "steps": 401,
+        "turns": 88,
+        "truncated": false
+      },
+      {
+        "episode": 26,
+        "seed": 126,
+        "winner": 1,
+        "steps": 460,
+        "turns": 79,
+        "truncated": false
+      },
+      {
+        "episode": 27,
+        "seed": 127,
+        "winner": 4,
+        "steps": 407,
+        "turns": 104,
+        "truncated": false
+      },
+      {
+        "episode": 28,
+        "seed": 128,
+        "winner": 5,
+        "steps": 767,
+        "turns": 144,
+        "truncated": false
+      },
+      {
+        "episode": 29,
+        "seed": 129,
+        "winner": 1,
+        "steps": 543,
+        "turns": 105,
+        "truncated": false
+      },
+      {
+        "episode": 30,
+        "seed": 130,
+        "winner": 0,
+        "steps": 228,
+        "turns": 47,
+        "truncated": false
+      },
+      {
+        "episode": 31,
+        "seed": 131,
+        "winner": 2,
+        "steps": 203,
+        "turns": 45,
+        "truncated": false
+      },
+      {
+        "episode": 32,
+        "seed": 132,
+        "winner": 3,
+        "steps": 397,
+        "turns": 86,
+        "truncated": false
+      },
+      {
+        "episode": 33,
+        "seed": 133,
+        "winner": 1,
+        "steps": 537,
+        "turns": 97,
+        "truncated": false
+      },
+      {
+        "episode": 34,
+        "seed": 134,
+        "winner": 5,
+        "steps": 406,
+        "turns": 87,
+        "truncated": false
+      },
+      {
+        "episode": 35,
+        "seed": 135,
+        "winner": 1,
+        "steps": 294,
+        "turns": 66,
+        "truncated": false
+      },
+      {
+        "episode": 36,
+        "seed": 136,
+        "winner": 0,
+        "steps": 232,
+        "turns": 48,
+        "truncated": false
+      },
+      {
+        "episode": 37,
+        "seed": 137,
+        "winner": 4,
+        "steps": 242,
+        "turns": 55,
+        "truncated": false
+      },
+      {
+        "episode": 38,
+        "seed": 138,
+        "winner": 0,
+        "steps": 265,
+        "turns": 62,
+        "truncated": false
+      },
+      {
+        "episode": 39,
+        "seed": 139,
+        "winner": 0,
+        "steps": 316,
+        "turns": 83,
+        "truncated": false
+      },
+      {
+        "episode": 40,
+        "seed": 140,
+        "winner": 3,
+        "steps": 334,
+        "turns": 69,
+        "truncated": false
+      },
+      {
+        "episode": 41,
+        "seed": 141,
+        "winner": 4,
+        "steps": 508,
+        "turns": 95,
+        "truncated": false
+      },
+      {
+        "episode": 42,
+        "seed": 142,
+        "winner": 5,
+        "steps": 390,
+        "turns": 94,
+        "truncated": false
+      },
+      {
+        "episode": 43,
+        "seed": 143,
+        "winner": 1,
+        "steps": 241,
+        "turns": 39,
+        "truncated": false
+      },
+      {
+        "episode": 44,
+        "seed": 144,
+        "winner": 0,
+        "steps": 248,
+        "turns": 63,
+        "truncated": false
+      },
+      {
+        "episode": 45,
+        "seed": 145,
+        "winner": 1,
+        "steps": 305,
+        "turns": 63,
+        "truncated": false
+      },
+      {
+        "episode": 46,
+        "seed": 146,
+        "winner": 1,
+        "steps": 288,
+        "turns": 73,
+        "truncated": false
+      },
+      {
+        "episode": 47,
+        "seed": 147,
+        "winner": 1,
+        "steps": 368,
+        "turns": 82,
+        "truncated": false
+      },
+      {
+        "episode": 48,
+        "seed": 148,
+        "winner": 2,
+        "steps": 384,
+        "turns": 63,
+        "truncated": false
+      },
+      {
+        "episode": 49,
+        "seed": 149,
+        "winner": 5,
+        "steps": 346,
+        "turns": 75,
+        "truncated": false
+      },
+      {
+        "episode": 50,
+        "seed": 150,
+        "winner": 0,
+        "steps": 214,
+        "turns": 52,
+        "truncated": false
+      },
+      {
+        "episode": 51,
+        "seed": 151,
+        "winner": 1,
+        "steps": 267,
+        "turns": 73,
+        "truncated": false
+      },
+      {
+        "episode": 52,
+        "seed": 152,
+        "winner": 0,
+        "steps": 384,
+        "turns": 74,
+        "truncated": false
+      },
+      {
+        "episode": 53,
+        "seed": 153,
+        "winner": 1,
+        "steps": 310,
+        "turns": 64,
+        "truncated": false
+      },
+      {
+        "episode": 54,
+        "seed": 154,
+        "winner": 1,
+        "steps": 266,
+        "turns": 62,
+        "truncated": false
+      },
+      {
+        "episode": 55,
+        "seed": 155,
+        "winner": 2,
+        "steps": 330,
+        "turns": 76,
+        "truncated": false
+      },
+      {
+        "episode": 56,
+        "seed": 156,
+        "winner": 4,
+        "steps": 240,
+        "turns": 47,
+        "truncated": false
+      },
+      {
+        "episode": 57,
+        "seed": 157,
+        "winner": 5,
+        "steps": 520,
+        "turns": 189,
+        "truncated": false
+      },
+      {
+        "episode": 58,
+        "seed": 158,
+        "winner": 0,
+        "steps": 534,
+        "turns": 96,
+        "truncated": false
+      },
+      {
+        "episode": 59,
+        "seed": 159,
+        "winner": 0,
+        "steps": 303,
+        "turns": 60,
+        "truncated": false
+      },
+      {
+        "episode": 60,
+        "seed": 160,
+        "winner": 3,
+        "steps": 165,
+        "turns": 38,
+        "truncated": false
+      },
+      {
+        "episode": 61,
+        "seed": 161,
+        "winner": 2,
+        "steps": 486,
+        "turns": 96,
+        "truncated": false
+      },
+      {
+        "episode": 62,
+        "seed": 162,
+        "winner": 0,
+        "steps": 532,
+        "turns": 104,
+        "truncated": false
+      },
+      {
+        "episode": 63,
+        "seed": 163,
+        "winner": 1,
+        "steps": 325,
+        "turns": 80,
+        "truncated": false
+      },
+      {
+        "episode": 64,
+        "seed": 164,
+        "winner": 1,
+        "steps": 206,
+        "turns": 58,
+        "truncated": false
+      },
+      {
+        "episode": 65,
+        "seed": 165,
+        "winner": 4,
+        "steps": 249,
+        "turns": 63,
+        "truncated": false
+      },
+      {
+        "episode": 66,
+        "seed": 166,
+        "winner": 4,
+        "steps": 209,
+        "turns": 50,
+        "truncated": false
+      },
+      {
+        "episode": 67,
+        "seed": 167,
+        "winner": 3,
+        "steps": 256,
+        "turns": 58,
+        "truncated": false
+      },
+      {
+        "episode": 68,
+        "seed": 168,
+        "winner": 1,
+        "steps": 447,
+        "turns": 107,
+        "truncated": false
+      },
+      {
+        "episode": 69,
+        "seed": 169,
+        "winner": 1,
+        "steps": 336,
+        "turns": 70,
+        "truncated": false
+      },
+      {
+        "episode": 70,
+        "seed": 170,
+        "winner": 0,
+        "steps": 220,
+        "turns": 53,
+        "truncated": false
+      },
+      {
+        "episode": 71,
+        "seed": 171,
+        "winner": 0,
+        "steps": 286,
+        "turns": 66,
+        "truncated": false
+      },
+      {
+        "episode": 72,
+        "seed": 172,
+        "winner": 0,
+        "steps": 226,
+        "turns": 48,
+        "truncated": false
+      },
+      {
+        "episode": 73,
+        "seed": 173,
+        "winner": 2,
+        "steps": 258,
+        "turns": 59,
+        "truncated": false
+      },
+      {
+        "episode": 74,
+        "seed": 174,
+        "winner": 1,
+        "steps": 409,
+        "turns": 96,
+        "truncated": false
+      },
+      {
+        "episode": 75,
+        "seed": 175,
+        "winner": 1,
+        "steps": 297,
+        "turns": 71,
+        "truncated": false
+      },
+      {
+        "episode": 76,
+        "seed": 176,
+        "winner": 2,
+        "steps": 187,
+        "turns": 43,
+        "truncated": false
+      },
+      {
+        "episode": 77,
+        "seed": 177,
+        "winner": 1,
+        "steps": 412,
+        "turns": 88,
+        "truncated": false
+      },
+      {
+        "episode": 78,
+        "seed": 178,
+        "winner": 4,
+        "steps": 277,
+        "turns": 60,
+        "truncated": false
+      },
+      {
+        "episode": 79,
+        "seed": 179,
+        "winner": 0,
+        "steps": 354,
+        "turns": 79,
+        "truncated": false
+      },
+      {
+        "episode": 80,
+        "seed": 180,
+        "winner": 1,
+        "steps": 481,
+        "turns": 102,
+        "truncated": false
+      },
+      {
+        "episode": 81,
+        "seed": 181,
+        "winner": 4,
+        "steps": 514,
+        "turns": 111,
+        "truncated": false
+      },
+      {
+        "episode": 82,
+        "seed": 182,
+        "winner": 2,
+        "steps": 217,
+        "turns": 48,
+        "truncated": false
+      },
+      {
+        "episode": 83,
+        "seed": 183,
+        "winner": 3,
+        "steps": 242,
+        "turns": 61,
+        "truncated": false
+      },
+      {
+        "episode": 84,
+        "seed": 184,
+        "winner": 0,
+        "steps": 294,
+        "turns": 56,
+        "truncated": false
+      },
+      {
+        "episode": 85,
+        "seed": 185,
+        "winner": 4,
+        "steps": 399,
+        "turns": 87,
+        "truncated": false
+      },
+      {
+        "episode": 86,
+        "seed": 186,
+        "winner": 2,
+        "steps": 249,
+        "turns": 73,
+        "truncated": false
+      },
+      {
+        "episode": 87,
+        "seed": 187,
+        "winner": 1,
+        "steps": 307,
+        "turns": 69,
+        "truncated": false
+      },
+      {
+        "episode": 88,
+        "seed": 188,
+        "winner": 3,
+        "steps": 192,
+        "turns": 50,
+        "truncated": false
+      },
+      {
+        "episode": 89,
+        "seed": 189,
+        "winner": 2,
+        "steps": 547,
+        "turns": 114,
+        "truncated": false
+      },
+      {
+        "episode": 90,
+        "seed": 190,
+        "winner": 1,
+        "steps": 616,
+        "turns": 98,
+        "truncated": false
+      },
+      {
+        "episode": 91,
+        "seed": 191,
+        "winner": 3,
+        "steps": 388,
+        "turns": 73,
+        "truncated": false
+      },
+      {
+        "episode": 92,
+        "seed": 192,
+        "winner": 2,
+        "steps": 327,
+        "turns": 81,
+        "truncated": false
+      },
+      {
+        "episode": 93,
+        "seed": 193,
+        "winner": 3,
+        "steps": 510,
+        "turns": 84,
+        "truncated": false
+      },
+      {
+        "episode": 94,
+        "seed": 194,
+        "winner": 5,
+        "steps": 264,
+        "turns": 65,
+        "truncated": false
+      },
+      {
+        "episode": 95,
+        "seed": 195,
+        "winner": 0,
+        "steps": 481,
+        "turns": 113,
+        "truncated": false
+      },
+      {
+        "episode": 96,
+        "seed": 196,
+        "winner": 3,
+        "steps": 277,
+        "turns": 78,
+        "truncated": false
+      },
+      {
+        "episode": 97,
+        "seed": 197,
+        "winner": 0,
+        "steps": 414,
+        "turns": 100,
+        "truncated": false
+      },
+      {
+        "episode": 98,
+        "seed": 198,
+        "winner": 4,
+        "steps": 179,
+        "turns": 37,
+        "truncated": false
+      },
+      {
+        "episode": 99,
+        "seed": 199,
+        "winner": 0,
+        "steps": 534,
+        "turns": 110,
+        "truncated": false
+      }
+    ]
+  },
+  "reproducibility": {
+    "compared_episodes": 10,
+    "workers": [
+      1,
+      4
+    ],
+    "equal": true
+  }
+}

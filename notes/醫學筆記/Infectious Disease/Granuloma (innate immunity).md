@@ -1,7 +1,7 @@
 # Granuloma (innate immunity)
 
 ## 內文
-[[Granuloma 的形成與結構|全文|群組縮排]]
+[[Granuloma 的形成與結構|群組縮排]]
 
 [[Granuloma (innate immunity)/Mechanism: IL-12 ⇒ Th1 ⇒ IFN-γ ⇒ Macrophage(M1) ⇒ Granuloma（圖）|細胞互動機制圖]]
 

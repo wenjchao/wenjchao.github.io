@@ -12,23 +12,11 @@
 - 如何調控：**<u>AVP</u>** (arginine vesopressin, 即 ADH) & **<u>medullary gradient</u>** 作用在 **<u>collecting duct</u>**，吸收尿液中的水分
 
   [[腎元運輸與髓質滲透壓梯度圖|摘要]]
-- [[Electrolyte imbalance/Hypernatremia 水太少？鈉太多？ 都很奇怪，因為正常人渴了會喝水 ⇒ 到底 水去哪了？|膠囊]]
-- [[Electrolyte imbalance/Polyuria 尿了什麼東西出來？ ⇒ 純水？鹽？其他東西 ex 糖？|膠囊]]
-- [[Electrolyte imbalance/Hyponatremia 水太多？⇒ 鹽水太多？純水太多？水太少？⇒ 人腫不腫？尿濃不濃|膠囊]]
+- [[Electrolyte imbalance/Hypernatremia 水太少？鈉太多？ 都很奇怪，因為正常人渴了會喝水 ⇒ 到底 水去哪了？|群組縮排]]
+- [[Electrolyte imbalance/Polyuria 尿了什麼東西出來？ ⇒ 純水？鹽？其他東西 ex 糖？|群組縮排]]
+- [[Electrolyte imbalance/Hyponatremia 水太多？⇒ 鹽水太多？純水太多？水太少？⇒ 人腫不腫？尿濃不濃|群組縮排]]
 
-⚠️ 注意：很多 diagnostic & treat algorithm 都有前提假設：
-
-AVP
-
-&
-
-medullary gradient
-
-&
-
-nutrition status
-
-是好的，但
+⚠️ 注意：很多 diagnostic & treat algorithm 都有前提假設：**AVP** & **medullary gradient** & **nutrition status** 是好的，但
 
 1. post-ATN in AKI 時無法產生 gradient
 2. malnutrition 的人 urine osmolarity 高不起來

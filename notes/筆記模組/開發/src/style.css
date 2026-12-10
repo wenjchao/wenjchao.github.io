@@ -278,6 +278,8 @@ svg { display: block; }
 /* R118：52px 的區距只留給「有內容展開的一區」後面；收合的一區只剩一行標題，後面照模組的 20px（編輯模式中間會夾一個 wy-sp 空段落） */
 .root > .root-body > .card.group[data-mode="1"] + .card.group,
 .root > .root-body > .card.group[data-mode="1"] + p.wy-sp + .card.group { margin-top: 20px; }
+/* R125：收合的一區群組自己補 20px 下邊距——後面接普通段落時才有空隙；接群組／標題時與它們的上邊距合併（取大者），寬度不變 */
+.root > .root-body > .card.group[data-mode="1"] { margin-bottom: 20px; }
 .card .card .card.group { --grp-w: 1px; --grp-a: .45; padding-left: 1em; }
 .card.group > .card-head { position: relative; padding: 0; border: 0; min-height: 0; gap: 8px; align-items: center; }
 .card.group > .card-head .card-title { order: 1; font-family: var(--font-body); font-weight: 600; font-size: 17px; line-height: 1.35; }
@@ -386,6 +388,7 @@ svg { display: block; }
 .root > .root-body > .card.group:not([data-mode="1"]) + :is(h1, h2, h3), .root > .root-body > .card.group:not([data-mode="1"]) + p.wy-sp + :is(h1, h2, h3) { margin-top: 52px; }
 .md > :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
 .md ul, .md ol { padding-left: 1.6em; margin: 0 0 .9em; }
+.md :is(ul, ol):has(+ :is(ul, ol)) { margin-bottom: 0; }   /* R126：編號與符號相鄰（同一層一部分項目換了種類）時，清單之間只留項目間距，不留清單間距 */
 .md li { margin: 4px 0; }   /* R104：項目間距走 4px 網格 */
 .md li > p { margin: 0 0 .3em; }
 .md li.task { list-style: none; margin-left: -1.4em; }
@@ -555,7 +558,16 @@ div.wy-math { padding: 4px 8px; }
 .wy-result .wy-rp { font-size: 11.5px; color: var(--ink-3); font-family: var(--font-mono); }
 .wy-result.wy-new .wy-rt { color: var(--accent); font-weight: 600; }   /* 「模組」面板：打新名字＝建立子模組（R107） */
 .wy-result[disabled] { cursor: not-allowed; }
+.inl-opts { max-height: none; }   /* 併回面板（R124）：兩種版面各附結果預覽 */
+.inl-opt { gap: 3px; padding: 8px 10px; }
+.inl-opt .wy-rt { font-weight: 600; }
+.inl-opt .note { font-size: 12px; color: var(--ink-3); }
+.inl-prev { align-self: stretch; margin: 4px 0 0; padding: 6px 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; background: var(--card-2); border-radius: 4px; color: var(--ink-2); max-height: 180px; overflow: auto; }
 .wy-result.wy-new[disabled] .wy-rt { color: var(--warn); font-weight: 400; }
+.wy-result.wy-hint { cursor: default; }   /* R123：還沒打字時的「＋ 建立新模組」提示列 */
+.wy-result.wy-hint:hover { background: transparent; }
+.wy-result.wy-hint .wy-rt { font-weight: 500; }
+.ac-item.ac-new .ac-title { color: var(--accent); }   /* [[ 自動完成的「＋ 建立新模組」列（R123） */
 .wy-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .wy-tex { width: 100%; font-family: var(--font-mono); font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--card); resize: vertical; }
 .wy-tex-preview { min-height: 1.6em; padding: 6px 10px; background: var(--card-2); border-radius: var(--radius-s); }

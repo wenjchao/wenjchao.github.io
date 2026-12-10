@@ -1,0 +1,1910 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Local Dice Wars API",
+    "version": "1.4.0",
+    "description": "Trusted loopback clients; no authentication or CORS. All mutations require game_id/revision. Payload limit 16 MiB."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:{port}",
+      "variables": {
+        "port": {
+          "default": "8765"
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/api/state": {
+      "get": {
+        "operationId": "get_state",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/observation": {
+      "get": {
+        "operationId": "get_observation",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "player",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            },
+            "description": "Zero-based player; defaults to current player. Out-of-turn legal actions are empty."
+          }
+        ]
+      }
+    },
+    "/api/config": {
+      "get": {
+        "operationId": "get_config",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Config"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_config",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale game_id or revision; refresh, do not blindly retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/save": {
+      "get": {
+        "operationId": "get_save",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionSave"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/action": {
+      "post": {
+        "operationId": "post_action",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Action"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale game_id or revision; refresh, do not blindly retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tick": {
+      "post": {
+        "operationId": "post_tick",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tick"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale game_id or revision; refresh, do not blindly retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/control": {
+      "post": {
+        "operationId": "post_control",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Control"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale game_id or revision; refresh, do not blindly retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/start": {
+      "post": {
+        "operationId": "post_start",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Start"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale game_id or revision; refresh, do not blindly retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/new": {
+      "post": {
+        "operationId": "post_new",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/New"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale game_id or revision; refresh, do not blindly retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/load": {
+      "post": {
+        "operationId": "post_load",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Load"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale game_id or revision; refresh, do not blindly retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/controllers": {
+      "post": {
+        "operationId": "post_controllers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControllerChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale game_id or revision; refresh, do not blindly retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "operationId": "get_openapi",
+        "responses": {
+          "200": {
+            "description": "This OpenAPI document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HeuristicConfig": {
+        "type": "object",
+        "properties": {
+          "attack_threshold": {
+            "type": "number",
+            "default": 0.68,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "full_stack_threshold": {
+            "type": "number",
+            "default": 0.43,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "probability_weight": {
+            "type": "number",
+            "default": 4.0,
+            "minimum": 0
+          },
+          "friendly_weight": {
+            "type": "number",
+            "default": 0.15,
+            "minimum": 0
+          },
+          "exposure_penalty": {
+            "type": "number",
+            "default": 0.1,
+            "minimum": 0
+          },
+          "elimination_bonus": {
+            "type": "number",
+            "default": 0.8,
+            "minimum": 0
+          },
+          "full_stack_bonus": {
+            "type": "number",
+            "default": 0.25,
+            "minimum": 0
+          },
+          "noise": {
+            "type": "number",
+            "default": 0.2,
+            "minimum": 0
+          },
+          "exposure_min_dice": {
+            "type": "integer",
+            "default": 3,
+            "minimum": 1,
+            "maximum": 8
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "PresentationConfig": {
+        "type": "object",
+        "properties": {
+          "ai_delay_ms": {
+            "type": "integer",
+            "default": 200,
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "roll_ms": {
+            "type": "integer",
+            "default": 250,
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "hold_ms": {
+            "type": "integer",
+            "default": 180,
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "supply_ms": {
+            "type": "integer",
+            "default": 25,
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "sound": {
+            "type": "boolean",
+            "default": true
+          },
+          "show_ids": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "GameConfig": {
+        "type": "object",
+        "properties": {
+          "players": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "territories": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 64
+          },
+          "seed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "map_style": {
+            "enum": [
+              "original",
+              "classic",
+              "island"
+            ]
+          },
+          "max_turns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "max_steps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "players",
+          "territories",
+          "seed",
+          "map_style",
+          "max_turns",
+          "max_steps"
+        ]
+      },
+      "Controllers": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "human",
+            "original",
+            "heuristic",
+            "random",
+            "external"
+          ]
+        },
+        "minItems": 2,
+        "maxItems": 8
+      },
+      "Config": {
+        "type": "object",
+        "properties": {
+          "app_version": {
+            "type": "string"
+          },
+          "api_version": {
+            "type": "string"
+          },
+          "game": {
+            "$ref": "#/components/schemas/GameConfig"
+          },
+          "controllers": {
+            "$ref": "#/components/schemas/Controllers"
+          },
+          "heuristic": {
+            "$ref": "#/components/schemas/HeuristicConfig"
+          },
+          "presentation": {
+            "$ref": "#/components/schemas/PresentationConfig"
+          }
+        },
+        "required": [
+          "app_version",
+          "api_version",
+          "game",
+          "controllers",
+          "heuristic",
+          "presentation"
+        ]
+      },
+      "Observation": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "current_player": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "players": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "territory_count": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 64
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          },
+          "dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          },
+          "stock": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 64
+            }
+          },
+          "neighbors": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "adjacency": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "turn_order": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "turns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_turns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_steps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "legal_actions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "action_mask": {
+            "type": "array",
+            "items": {
+              "enum": [
+                0,
+                1
+              ]
+            }
+          },
+          "terminated": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "winner": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 7
+          },
+          "destroyed_dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 8
+          },
+          "gained_dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 8
+          },
+          "lost_dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "player_id",
+          "current_player",
+          "players",
+          "territory_count",
+          "owners",
+          "dice",
+          "stock",
+          "neighbors",
+          "adjacency",
+          "features",
+          "turn_order",
+          "round",
+          "turns",
+          "steps",
+          "max_turns",
+          "max_steps",
+          "legal_actions",
+          "action_mask",
+          "terminated",
+          "truncated",
+          "winner",
+          "destroyed_dice",
+          "gained_dice",
+          "lost_dice"
+        ]
+      },
+      "Board": {
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "centers": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "neighbors": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "required": [
+          "cells",
+          "centers",
+          "neighbors"
+        ]
+      },
+      "Event": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "attack"
+              },
+              "player": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              "step": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "action": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "eliminated": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 7
+                }
+              },
+              "source": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "target": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "defender": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              "attack_rolls": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                }
+              },
+              "defense_rolls": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                }
+              },
+              "won": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "player",
+              "step",
+              "action",
+              "eliminated",
+              "source",
+              "target",
+              "defender",
+              "attack_rolls",
+              "defense_rolls",
+              "won"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "end_turn"
+              },
+              "player": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              "step": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "action": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "eliminated": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 7
+                }
+              },
+              "reinforcement": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "placed": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              }
+            },
+            "required": [
+              "type",
+              "player",
+              "step",
+              "action",
+              "eliminated",
+              "reinforcement",
+              "placed"
+            ]
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type"
+        }
+      },
+      "HistoryEvent": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Event"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "current_player": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              "round": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "turns": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stock": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "winner": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 7
+              },
+              "terminated": {
+                "type": "boolean"
+              },
+              "truncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "current_player",
+              "round",
+              "turns",
+              "stock",
+              "winner",
+              "terminated",
+              "truncated"
+            ]
+          }
+        ]
+      },
+      "Stat": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "territories": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dice": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cluster": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "alive": {
+            "type": "boolean"
+          },
+          "destroyed_dice": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gained_dice": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lost_dice": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "territories",
+          "dice",
+          "cluster",
+          "stock",
+          "alive",
+          "destroyed_dice",
+          "gained_dice",
+          "lost_dice"
+        ]
+      },
+      "State": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "phase": {
+            "enum": [
+              "title",
+              "preview",
+              "playing"
+            ]
+          },
+          "config": {
+            "$ref": "#/components/schemas/Config"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "controllers": {
+            "$ref": "#/components/schemas/Controllers"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "board": {
+            "$ref": "#/components/schemas/Board"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/Observation"
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stat"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEvent"
+            }
+          },
+          "last_event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Event"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "game_id",
+          "revision",
+          "phase",
+          "config",
+          "seed",
+          "controllers",
+          "paused",
+          "board",
+          "observation",
+          "stats",
+          "history",
+          "last_event"
+        ]
+      },
+      "ObservationEnvelope": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "phase": {
+            "enum": [
+              "title",
+              "preview",
+              "playing"
+            ]
+          },
+          "controller": {
+            "enum": [
+              "human",
+              "original",
+              "heuristic",
+              "random",
+              "external"
+            ]
+          },
+          "observation": {
+            "$ref": "#/components/schemas/Observation"
+          }
+        },
+        "required": [
+          "game_id",
+          "revision",
+          "phase",
+          "controller",
+          "observation"
+        ]
+      },
+      "Snapshot": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "const": 1
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "players": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 8
+              },
+              "territories": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 64
+              },
+              "map_style": {
+                "enum": [
+                  "original",
+                  "classic",
+                  "island"
+                ]
+              },
+              "max_turns": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "max_steps": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000000
+              }
+            },
+            "required": [
+              "players",
+              "territories",
+              "max_turns",
+              "max_steps"
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "board": {
+            "$ref": "#/components/schemas/Board"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          },
+          "dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "stock": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          },
+          "cursor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "turns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "winner": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 7
+          },
+          "terminated": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "last_event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Event"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rng_state": {
+            "type": "array",
+            "description": "Python random.getstate() converted to JSON; privileged data."
+          },
+          "destroyed_dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 8
+          },
+          "gained_dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 8
+          },
+          "lost_dice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "version",
+          "config",
+          "seed",
+          "board",
+          "owners",
+          "dice",
+          "stock",
+          "order",
+          "cursor",
+          "turns",
+          "round",
+          "steps",
+          "winner",
+          "terminated",
+          "truncated",
+          "last_event",
+          "rng_state"
+        ]
+      },
+      "SessionSave": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "const": "dicewars-session"
+          },
+          "version": {
+            "const": 1
+          },
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "phase": {
+            "enum": [
+              "title",
+              "preview",
+              "playing"
+            ]
+          },
+          "heuristic": {
+            "$ref": "#/components/schemas/HeuristicConfig"
+          },
+          "presentation": {
+            "$ref": "#/components/schemas/PresentationConfig"
+          },
+          "controllers": {
+            "$ref": "#/components/schemas/Controllers"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "initial": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEvent"
+            }
+          },
+          "agent_rng": {
+            "type": "array"
+          },
+          "configuration_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "heuristic": {
+                  "$ref": "#/components/schemas/HeuristicConfig"
+                },
+                "presentation": {
+                  "$ref": "#/components/schemas/PresentationConfig"
+                }
+              },
+              "required": [
+                "step",
+                "heuristic",
+                "presentation"
+              ]
+            }
+          },
+          "controller_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "controllers": {
+                  "$ref": "#/components/schemas/Controllers"
+                }
+              },
+              "required": [
+                "step",
+                "controllers"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "game_id",
+          "revision",
+          "phase",
+          "heuristic",
+          "presentation",
+          "controllers",
+          "paused",
+          "environment",
+          "initial",
+          "history",
+          "agent_rng",
+          "configuration_history",
+          "controller_history"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "SessionSaveInput": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "const": "dicewars-session"
+          },
+          "version": {
+            "const": 1
+          },
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "phase": {
+            "enum": [
+              "title",
+              "preview",
+              "playing"
+            ]
+          },
+          "heuristic": {
+            "$ref": "#/components/schemas/HeuristicConfig"
+          },
+          "presentation": {
+            "$ref": "#/components/schemas/PresentationConfig"
+          },
+          "controllers": {
+            "$ref": "#/components/schemas/Controllers"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "initial": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEvent"
+            }
+          },
+          "agent_rng": {
+            "type": "array"
+          },
+          "configuration_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "heuristic": {
+                  "$ref": "#/components/schemas/HeuristicConfig"
+                },
+                "presentation": {
+                  "$ref": "#/components/schemas/PresentationConfig"
+                }
+              },
+              "required": [
+                "step",
+                "heuristic",
+                "presentation"
+              ]
+            }
+          },
+          "controller_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "controllers": {
+                  "$ref": "#/components/schemas/Controllers"
+                }
+              },
+              "required": [
+                "step",
+                "controllers"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "controllers",
+          "paused",
+          "environment",
+          "initial",
+          "history",
+          "agent_rng"
+        ]
+      },
+      "Action": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "player_id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "action": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "game_id",
+          "revision",
+          "player_id",
+          "action"
+        ]
+      },
+      "Tick": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "delay_ms": {
+            "type": "integer",
+            "minimum": 80,
+            "maximum": 5000,
+            "default": 450
+          }
+        },
+        "required": [
+          "game_id",
+          "revision"
+        ]
+      },
+      "Control": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "game_id",
+          "revision",
+          "paused"
+        ]
+      },
+      "ControllerChange": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "controllers": {
+            "$ref": "#/components/schemas/Controllers"
+          }
+        },
+        "required": [
+          "game_id",
+          "revision",
+          "controllers"
+        ],
+        "additionalProperties": false
+      },
+      "Start": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "game_id",
+          "revision"
+        ]
+      },
+      "New": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "controllers": {
+            "$ref": "#/components/schemas/Controllers"
+          },
+          "seed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "territories": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 64,
+            "default": 30
+          },
+          "map_style": {
+            "enum": [
+              "original",
+              "classic",
+              "island"
+            ]
+          },
+          "preview": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "game_id",
+          "revision",
+          "controllers"
+        ]
+      },
+      "Load": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionSaveInput"
+          }
+        },
+        "required": [
+          "game_id",
+          "revision",
+          "session"
+        ]
+      },
+      "ConfigPatch": {
+        "type": "object",
+        "properties": {
+          "game_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "heuristic": {
+            "$ref": "#/components/schemas/HeuristicConfig"
+          },
+          "presentation": {
+            "$ref": "#/components/schemas/PresentationConfig"
+          }
+        },
+        "required": [
+          "game_id",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -67,6 +67,29 @@ await field('- a\n- b');
 await page.keyboard.press('Tab'); assert.equal(await md(), '- a\n  - b');
 await page.keyboard.press('Home'); await page.keyboard.press('Backspace');
 assert.equal(await md(), '- a\n- b');
+/* R126：改種類不拆散巢狀清單；同種類再按＝退出；選多項一起 Tab／Shift+Tab */
+await field('- a\n  1. b\n  2. c', 'li', true);
+await page.evaluate(() => Wysi.setListType(document.getElementById('t14'), 'OL'));
+assert.equal(await md(), '1. a\n   1. b\n   2. c', 'R126：項目符號改編號，子清單原封不動');
+await page.evaluate(() => Wysi.setListType(document.getElementById('t14'), 'OL'));
+assert.equal(await md(), 'a\n\n1. b\n2. c', 'R126：同種類再按一次＝退出清單');
+await field('1. a\n2. b\n3. c\n4. d', 'li:nth-child(2)', true);
+await page.evaluate(() => { const lis = document.querySelectorAll('#t14 li'); const r = document.createRange(); r.setStart(lis[1].firstChild, 0); r.setEnd(lis[2].firstChild, 1); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+await page.keyboard.press('Tab'); assert.equal(await md(), '1. a\n   1. b\n   2. c\n2. d', 'R126：選兩項按 Tab 一起進一層');
+await page.keyboard.press('Shift+Tab'); assert.equal(await md(), '1. a\n2. b\n3. c\n4. d', 'R126：Shift+Tab 一起退回');
+await field('1. a\n2. b\n3. c', 'li:nth-child(3)', true);
+await page.evaluate(() => Wysi.setListType(document.getElementById('t14'), 'UL'));
+assert.equal(await md(), '1. a\n2. b\n\n- c', 'R126：最後一項換成符號');
+await page.evaluate(() => Wysi.setListType(document.getElementById('t14'), 'OL'));
+assert.equal(await md(), '1. a\n2. b\n3. c', 'R126：換回編號就接回前面的清單、接著數');
+await field('2. a\n3. b', 'li', true);
+await page.evaluate(() => Wysi.renumberList(document.getElementById('t14')));
+assert.equal(await md(), '1. a\n2. b', 'R126：「重新編號」鈕：不是從 1 開始的編號清單從 1 重新數');
+await page.evaluate(() => Wysi.setListType(document.getElementById('t14'), 'OL'));
+assert.equal(await md(), 'a\n\n2. b', 'R126：「1. 項目編號」按在編號清單上＝退出清單（toggle），不是重新編號');
+await field('- a\n- b', 'li', true);
+assert.equal(await page.evaluate(() => Wysi.renumberList(document.getElementById('t14'))), false, 'R126：項目符號清單按「重新編號」不動、回傳 false');
+assert.equal(await md(), '- a\n- b');
 
 /* 三、貼上 Markdown：解析成清單與格式；只有一行行內內容接在游標處；程式碼區塊裡維持純文字 */
 await field('段落');

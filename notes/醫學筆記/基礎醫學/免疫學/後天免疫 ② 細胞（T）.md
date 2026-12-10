@@ -29,7 +29,7 @@
 
 ### 活化訊號（TCR–MHC、共刺激）
 
-[[抗原呈現與 T cell 活化|全文|群組縮排]]
+[[抗原呈現與 T cell 活化|全文]]
 
 - 活化的 helper T cell 分泌 cytokines；**IL-2（interleukin-2）支持 T cell 增殖**，其他作用對象見 [[細胞激素 Cytokines]]。
 - IL-2 的轉錄、IL-2R 與下游 mTOR 是不同的藥物作用位置，見 [[免疫抑制劑]]。

@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>空間多組學揭示細胞類型特異性細胞核區室 ｜ Spatial multi-omics reveals cell-type-specific nuclear compartments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #c41230; /* Nature Red accent */
+      --primary-dark: #8b0015;
+      --primary-light: #fdf2f4;
+      --secondary: #1a4f78;
+      --secondary-light: #e8f1f8;
+      --accent: #0d8b7b;
+      --text: #212529;
+      --text-muted: #555e68;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --border-dark: #cbd5e1;
+      --code-bg: #f1f5f9;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -1px rgba(0,0,0,0.04);
+    }
+
+    * { box-sizing: border-box; }
+    
+    html {
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 17px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      line-height: 1.78;
+      color: var(--text);
+      background-color: var(--bg);
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 24px 100px;
+    }
+
+    .top-nav {
+      margin-bottom: 24px;
+      font-size: 0.95rem;
+    }
+    .top-nav a {
+      color: var(--secondary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .top-nav a:hover {
+      text-decoration: underline;
+    }
+    .top-nav span {
+      color: var(--text-muted);
+      margin: 0 8px;
+    }
+
+    .paper-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 56px 60px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    header.article-header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 32px;
+      margin-bottom: 36px;
+    }
+
+    .journal-badge {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(196, 18, 48, 0.2);
+    }
+
+    h1.article-title-zh {
+      font-family: "Noto Serif TC", Georgia, serif;
+      font-size: 2.35rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin: 0 0 12px;
+      color: #0f172a;
+    }
+
+    .article-title-en {
+      font-size: 1.25rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin: 0 0 24px;
+      line-height: 1.4;
+      font-style: italic;
+    }
+
+    .authors-section {
+      margin-bottom: 16px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    .author-meta {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .meta-doi {
+      margin-top: 14px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      border-top: 1px dashed var(--border);
+      padding-top: 10px;
+    }
+    .meta-doi a {
+      color: var(--secondary);
+      text-decoration: none;
+    }
+    .meta-doi a:hover {
+      text-decoration: underline;
+    }
+
+    .abstract-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-dark);
+      border-left: 5px solid var(--primary);
+      border-radius: 8px;
+      padding: 24px 28px;
+      margin: 32px 0;
+    }
+    .abstract-box h2 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1.25rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .abstract-box p {
+      margin: 0 0 14px;
+      font-size: 1.02rem;
+      line-height: 1.8;
+      text-align: justify;
+    }
+
+    .toc-box {
+      background: #f1f7fd;
+      border: 1px solid rgba(26, 79, 120, 0.2);
+      border-radius: 10px;
+      padding: 24px 28px;
+      margin: 36px 0 44px;
+    }
+    .toc-box h3 {
+      margin: 0 0 16px;
+      font-size: 1.15rem;
+      color: var(--secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      columns: 2;
+      column-gap: 28px;
+    }
+    .toc-list li {
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+      break-inside: avoid;
+    }
+    .toc-list a {
+      color: #1e3a4c;
+      text-decoration: none;
+      display: inline-block;
+      transition: color 0.15s ease;
+    }
+    .toc-list a:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    h2.section-heading {
+      font-family: "Noto Serif TC", Georgia, serif;
+      font-size: 1.65rem;
+      color: #0f172a;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 8px;
+      margin: 54px 0 24px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .section-heading-en {
+      font-size: 1.02rem;
+      font-family: -apple-system, sans-serif;
+      font-weight: 400;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    h3.sub-heading {
+      font-size: 1.3rem;
+      color: #1e293b;
+      margin: 36px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h3.sub-heading::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 18px;
+      background: var(--primary);
+      border-radius: 3px;
+    }
+
+    p {
+      margin: 0 0 1.35em;
+      text-align: justify;
+      font-size: 1.02rem;
+      line-height: 1.85;
+    }
+
+    figure.article-figure {
+      background: #ffffff;
+      border: 1px solid var(--border-dark);
+      border-radius: 10px;
+      padding: 20px;
+      margin: 40px 0;
+      box-shadow: var(--shadow-sm);
+    }
+    figure.article-figure img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+    }
+    figcaption.figure-caption {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.94rem;
+      line-height: 1.7;
+      color: #334155;
+    }
+    .caption-title {
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+
+    .callout-box {
+      border-radius: 8px;
+      padding: 18px 22px;
+      margin: 28px 0;
+      border-left: 4px solid;
+      font-size: 0.98rem;
+      line-height: 1.75;
+    }
+    .callout-note {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+    .callout-tip {
+      background: #fdf2f4;
+      border-color: var(--primary);
+      color: #7f1d1d;
+    }
+
+    .references-section {
+      margin-top: 60px;
+      padding-top: 32px;
+      border-top: 2px solid var(--border);
+    }
+    .reference-item {
+      font-size: 0.86rem;
+      line-height: 1.65;
+      margin-bottom: 12px;
+      padding-left: 2.2em;
+      text-indent: -2.2em;
+      color: #334155;
+      overflow-wrap: anywhere;
+    }
+    .reference-item a {
+      color: var(--secondary);
+      text-decoration: none;
+    }
+    .reference-item a:hover {
+      text-decoration: underline;
+    }
+
+    footer.article-footer {
+      margin-top: 60px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (max-width: 820px) {
+      .container { padding: 20px 14px 60px; }
+      .paper-card { padding: 32px 20px; }
+      h1.article-title-zh { font-size: 1.85rem; }
+      .toc-list { columns: 1; }
+      h2.section-heading { flex-direction: column; gap: 4px; font-size: 1.45rem; }
+    }
+  </style>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)'], ['$', '$']],
+        displayMath: [['\\[', '\\]'], ['$$', '$$']]
+      },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+  <div class="container">
+    <nav class="top-nav">
+      <a href="../../index.html">首頁</a>
+      <span>/</span>
+      <a href="../index.html">論文導讀 (Papers)</a>
+      <span>/</span>
+      <span>空間多組學揭示細胞類型特異性細胞核區室</span>
+    </nav>
+
+    <article class="paper-card">
+      <header class="article-header">
+        <div class="journal-badge">Nature · 原創研究論文 (Article) · 2025 年 5 月</div>
+        <h1 class="article-title-zh">空間多組學揭示細胞類型特異性細胞核區室</h1>
+        <div class="article-title-en">Spatial multi-omics reveals cell-type-specific nuclear compartments</div>
+        
+        <div class="authors-section">
+          Yodai Takei (竹井陽大)<sup>1,5</sup> ✉, Yujing Yang<sup>1,5</sup>, Jonathan White<sup>1</sup>, Isabel N. Goronzy<sup>1,2</sup>, Jina Yun<sup>1</sup>, Meera Prasad<sup>1</sup>, Lincoln J. Ombelets<sup>3</sup>, Simone Schindler<sup>4</sup>, Prashant Bhat<sup>1,2</sup>, Mitchell Guttman<sup>1</sup> &amp; Long Cai (蔡龍)<sup>1</sup> ✉
+        </div>
+
+        <div class="author-meta">
+          <sup>1</sup> 加州理工學院 生物與生物工程學系（Division of Biology and Biological Engineering, California Institute of Technology, Pasadena, CA, USA）<br>
+          <sup>2</sup> 加州大學洛杉磯分校 格芬醫學院（David Geffen School of Medicine, UCLA, Los Angeles, CA, USA）<br>
+          <sup>3</sup> 丹娜-法伯癌症研究所（Dana-Farber Cancer Institute, Boston, MA, USA）<br>
+          <sup>4</sup> 華盛頓大學 聖路易分校（Washington University, St. Louis, MO, USA）<br>
+          <sup>5</sup> 共同第一作者（These authors contributed equally）<br>
+          ✉ 通訊作者：Yodai Takei (<a href="mailto:ytakei@caltech.edu">ytakei@caltech.edu</a>), Long Cai (<a href="mailto:lcai@caltech.edu">lcai@caltech.edu</a>)
+        </div>
+
+        <div class="meta-doi">
+          <strong>DOI：</strong><a href="https://doi.org/10.1038/s41586-025-08838-x" target="_blank" rel="noopener">10.1038/s41586-025-08838-x</a> ｜ 
+          <strong>引用資訊：</strong><i>Nature</i> <b>641</b>, 1037–1047 (2025) ｜ 
+          <strong>收稿日期：</strong>2023年3月5日 ｜ 
+          <strong>接受日期：</strong>2025年2月25日 ｜ 
+          <strong>在線發表：</strong>2025年4月9日
+        </div>
+      </header>
+
+      <!-- Abstract -->
+      <section class="abstract-box" id="abstract">
+        <h2>📌 摘要 (Abstract)</h2>
+        <p>
+          哺乳動物細胞核被多樣化的亞核結構（subnuclear structures）高度區室化。這些由核體（nuclear bodies）和組蛋白化學修飾所標記的亞核結構，往往具有高度的細胞類型特異性，並直接調控基因表達與三維（3D）基因組組織架構。理解它們之間的調控關係，核心關鍵在於鑑定亞核結構的分子組成，並在完整複雜組織的原位環境中，精確繪製各個單細胞內特定基因組位點、轉錄活性水平與這些亞核結構之間的空間關聯。
+        </p>
+        <p>
+          在此，我們開發了<strong>雙層 DNA seqFISH+</strong>（two-layer DNA seqFISH+）技術，該技術能夠在單細胞中同時繪製 <strong>100,049 個基因組位點</strong>（覆蓋全基因組 25 kb 解析度），並同步檢測 <strong>17,856 個基因的新生轉錄組</strong>（nascent transcriptome）以及多種亞核結構。這些空間多組學數據實現了基於高解析成像的染色質圖譜分析，能夠根據不同的亞核標記與染色體區域，在 100–200 kb 到約 1 Mb 的基因組尺度上精確捕捉細胞類型特異性的染色質狀態變化。
+        </p>
+        <p>
+          透過將該多組學技術應用於成年小鼠小腦組織，我們發現全基因組範圍內<strong>抑制性染色質區域（repressive chromatin）在不同細胞類型間的異質變異程度遠高於活性染色質區域（active chromatin）</strong>。我們進一步發現，RNA 聚合酶 II（RNA Pol II）富集的轉錄焦點與神經元中長度超過 200 kb 的細胞特異性長基因緊密局部關聯，其空間分佈模式明顯不同於傳統的核斑點（nuclear speckles）。此外，我們的分析揭示了分別由組蛋白 H3 離胺酸 27 三甲基化（<strong>H3K27me3</strong>）和組蛋白 H4 離胺酸 20 三甲基化（<strong>H4K20me3</strong>）所標記的細胞特異性異染色質區域，分別顯著富集在特定長基因和基因簇上，並直接塑造神經元與神經膠質細胞中染色體的核徑向定位以及跨染色體相互作用樞紐。綜上所述，本研究在複雜組織的原位單細胞層面，提供了亞核結構、相關基因組位點及其對基因調控影響的高解析度多組學全景視角。
+        </p>
+      </section>
+
+      <!-- Table of Contents -->
+      <nav class="toc-box">
+        <h3>📑 本文目錄 (Table of Contents)</h3>
+        <ul class="toc-list">
+          <li><a href="#intro">1. 引言：3D 基因組與亞核結構的成像挑戰</a></li>
+          <li><a href="#two-layer-seqfish">2. 雙層 DNA seqFISH+ 技術開發與驗證</a></li>
+          <li><a href="#fig1">圖 1：單細胞空間多組學的開發與驗證</a></li>
+          <li><a href="#cerebellum-atlas">3. 小鼠小腦單細胞空間多組學圖譜</a></li>
+          <li><a href="#fig2">圖 2：成年小鼠小腦的單細胞空間多組學</a></li>
+          <li><a href="#active-chromatin">4. 活性染色質標記與轉錄調控：核斑點 vs RNA Pol II 焦點</a></li>
+          <li><a href="#fig3">圖 3：不同活性染色質標記組織轉錄活性基因座</a></li>
+          <li><a href="#repressive-chromatin">5. 抑制性染色質的細胞特異性組織：H3K27me3</a></li>
+          <li><a href="#fig4">圖 4：抑制性染色質區域的細胞類型特異性組織</a></li>
+          <li><a href="#h4k20me3-organization">6. H4K20me3 塑造浦肯野神經元的 3D 基因組與跨染色體樞紐</a></li>
+          <li><a href="#fig5">圖 5：細胞特異性亞核結構與 3D 基因組組織</a></li>
+          <li><a href="#discussion">7. 討論與未來展望 (Discussion)</a></li>
+          <li><a href="#methods">8. 材料與方法詳述 (Methods)</a></li>
+          <li><a href="#extended-data">9. 延伸數據圖說 (Extended Data Figures)</a></li>
+          <li><a href="#references">10. 參考文獻 (References)</a></li>
+        </ul>
+      </nav>
+
+      <!-- Section 1: Introduction -->
+      <section id="intro">
+        <h2 class="section-heading">
+          <span>1. 引言：3D 基因組與亞核結構的成像挑戰</span>
+          <span class="section-heading-en">Introduction</span>
+        </h2>
+        <p>
+          基於成像的全基因組多模態技術，使科學家能夠在單細胞中直接繪製細胞核的 3D 空間架構<sup>4–9</sup>，為從基於定序的全基因組方法（如 Hi-C、DamID、ChIP-seq 等）所獲得的細胞核架構認知提供了至關重要的空間物理背景<sup>10–15</sup>。這些技術進展揭示了特定基因組位點與亞核結構（subnuclear structures）之間的空間締合在單細胞之間具有高度保守性<sup>7,8</sup>。然而，由於光學繞射極限引發的「光學擁擠（optical crowding）」問題，現有的全基因組成像方法在全基因組解析度上通常受限於兆鹼基（megabase, Mb）級別<sup>5–8</sup>。這種解析度瓶頸使得人們的洞察力只能停留在大型染色體區域，而無法精確解析單個基因層級的空間組織與調控。
+        </p>
+        <p>
+          為了深入理解細胞核架構及其與基因調控之間的精細關係，我們在本研究中提出了一種<strong>雙層條碼編碼 DNA seqFISH+ 方案</strong>（two-layer barcoding DNA seqFISH+）。該方案將單細胞多組學的原位多重檢測能力從以往最佳的約 10,000 種<sup>16–18</sup>大幅提升至<strong>約 100,000 種物種/靶標</strong>，在全基因組尺度上實現了 25 kb 的均勻高密度覆蓋（詳見方法、<strong>圖 1b</strong> 及延伸數據圖 1）。
+        </p>
+        <p>
+          這種雙層 DNA seqFISH+ 技術可與成熟的轉錄組學（mRNA 及內含子新生轉錄本 intron seqFISH+）以及多輪循序免疫螢光（sequential immunofluorescence, IF）染色相結合，在各個獨立單細胞中同時研究全基因組基因表達譜與染色質空間構型（<strong>圖 1a</strong> 及延伸數據圖 1–6），從而以嚴格的細胞類型特異性方式鑑定各類細胞核區室及其關聯基因。由於繞射極限免疫螢光影像的空間解析度（約 200–300 nm）以及基於成像的染色質圖譜處理算法的特性，我們的檢測能夠在 100–200 kb 到約 1 Mb 的基因組尺度上精準捕捉細胞類型特異性的染色質組織轉變。
+        </p>
+      </section>
+
+      <!-- Section 2: Development of two-layer seqFISH+ -->
+      <section id="two-layer-seqfish">
+        <h2 class="section-heading">
+          <span>2. 雙層 DNA seqFISH+ 技術開發與驗證</span>
+          <span class="section-heading-en">Development of two-layer seqFISH+</span>
+        </h2>
+        <p>
+          基於我們先前開發的多模態成像技術<sup>7,8</sup>，我們構建了一種創新的雙層編碼策略。這項策略奠基於一項重要的生物物理觀察：儘管某些 DNA 位點在空間上彼此靠近，但在基因組線性距離上相距超過 3 Mb 的位點，在細胞核空間中的物理距離平均大於 300 nm<sup>7,8,19–22</sup>，這已經超出了常規光學顯微鏡的繞射極限。
+        </p>
+        <p>
+          基於此原理，我們將每條染色體沿其長度均勻劃分為多個連續的 <strong>1.5 Mb 染色體塗染區塊</strong>（chromosome paint blocks），每個區塊內部包含 <strong>60 個非重疊的 25 kb 基因組位點</strong>（<strong>圖 1b</strong>）。藉由這種巧妙的層次化架構，染色體塗染區塊內部相鄰位點之間的線性排列與空間距離被有序解耦，從而在根本上化解了全核數萬個螢光位點重疊重疊所致的光學擁擠困境。
+        </p>
+        <div class="callout-box callout-tip">
+          <strong>💡 雙層 DNA seqFISH+ 的雙重正交條碼解碼邏輯：</strong><br>
+          1. <strong>第一層（Locus Layer）：前 60 輪成像</strong>。在 3 個獨立的螢光發射通道中，依序單個讀出各 1.5 Mb 區塊內的第 1 到第 60 個 25 kb 基因座。這 60 輪成像能夠明確分辨出每個點屬於區塊內的「第幾號位點」，但尚不知道它具體歸屬於哪一個 1.5 Mb 染色體區塊。<br>
+          2. <strong>第二層（Block Layer）：後 36 輪成像</strong>。利用 9 種偽彩基底（pseudocolour bases）進行 4 輪條碼化塗染杂交（含 1 輪嚴格糾錯檢驗）。這 36 輪成像可以在 3 個螢光通道中各自解碼出高達 \(9^3 = 729\) 個染色體區塊的身分條碼。<br>
+          👉 <strong>編碼容量</strong>：三色通道合計可平行解碼高達 \(60 	imes 729 	imes 3 = 131,220\) 個基因組位點！本研究精確涵蓋小鼠 Chr 1–19 及 Chr X 的 100,049 個 25 kb 位點，實現全基因組高解析覆蓋。
+        </div>
+        <p>
+          為了對該技術進行全面驗證，我們首先在體外培養的小鼠胚胎幹細胞（mESCs）以及小鼠乳腺正常上皮細胞（NMuMG）中實施了包含 200 多輪成像的完整實驗（<strong>圖 1a–h</strong>）。實驗同時整合了：
+        </p>
+        <ul style="line-height: 1.8; margin-bottom: 20px;">
+          <li><strong>雙層 DNA seqFISH+</strong>：測繪 100,049 個 25 kb 基因組位點；</li>
+          <li><strong>mRNA seqFISH+</strong>：檢測 1,194 個基因的成熟 mRNA 表達量；</li>
+          <li><strong>Intron seqFISH+</strong>：超分辨檢測 17,856 個基因的原位新生轉錄本活性；</li>
+          <li><strong>非條碼化 seqFISH</strong>：檢測 64 種重要非編碼 RNA 及特定 mRNA；</li>
+          <li><strong>循序免疫螢光 (Sequential IF)</strong>：共檢測多達 33 種亞核地標抗原，包括核斑點（SF3A66、SON、SRRM2）、核仁（Fibrillarin）、核纖層（Lamin B1）、RNA Pol II 磷酸化修飾（Ser5-P、Ser2-P）、以及多種關鍵組蛋白共價修飾（H3K27me3、H3K9me3、H4K20me3、H3K27ac 等）。</li>
+        </ul>
+        <p>
+          成像數據分析表明，在單個 mESC 細胞核中，平均檢出 46,712 ± 9,634 個 DNA 條碼點（相當於二倍體基因組約 23% 的檢出率，與文獻報導的單細胞 DNA FISH 效率一致）（延伸數據圖 3e,f）。將群體細胞的空間距離矩陣與微量 Hi-C（Micro-C / Hi-C）數據進行對比，染色質區室特徵向量（eigenvector）高度吻合（皮爾森相關係數 \(r = 0.91\)；<strong>圖 1j</strong>），且成像測得的核纖層結合頻率與 pA-DamID（Lamin B1）定序數據展現出優異的一致性（\(r = 0.81\)；<strong>圖 1l</strong>）。這些嚴格的對照實驗確立了雙層 DNA seqFISH+ 在單細胞多組學測繪中的卓越精確度與超高重現性。
+        </p>
+
+        <!-- Figure 1 -->
+        <figure class="article-figure" id="fig1">
+          <img src="figures/Figure_1.png" alt="圖 1：單細胞空間多組學的開發與驗證">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 1. 單細胞空間多組學的技術開發與驗證 (Development and validation of single-cell spatial multi-omics)</div>
+            <p>
+              <strong>a. 空間多組學實驗流程。</strong>整合成熟與新生轉錄組（mRNA seqFISH+、intron seqFISH+）、雙層 DNA seqFISH+（覆蓋全基因組 100,049 個 25 kb 位點）以及多輪循序免疫螢光染色（標記核纖層、核斑點、核仁及多種組蛋白修飾），累計執行超過 200 輪原位雜交與成像。<br>
+              <strong>b. 雙層 DNA seqFISH+ 的二維條碼編碼架構。</strong>染色體被劃分為多個 1.5 Mb 塗染區塊，每個區塊包含 60 個 25 kb 位點。第一層 60 輪成像循序讀出單一位點在區塊內的相對座標；第二層 36 輪成像利用 9 色偽彩編碼解讀染色體區塊身分，在 3 個螢光通道中實現高達 131,220 個位點的編碼容量。<br>
+              <strong>c. 代表性單細胞轉錄組成像。</strong>展示單個 mESC 細胞核中 SF3A66 核斑點周圍的 mRNA 分佈。<br>
+              <strong>d. 單細胞內含子 seqFISH+ 成像。</strong>展示新生轉錄本在細胞核轉錄活躍位點處的超分辨質心定位。<br>
+              <strong>e. 雙層 DNA seqFISH+ 點位與免疫螢光訊號疊合。</strong>展示單個 mESC 染色質纖維與核纖層蛋白 Lamin B1 及核斑點蛋白 SF3A66 的高解析空間對齊。<br>
+              <strong>f–h. 條碼檢出率與品質控制。</strong>展示單細胞基因組位點檢出數量、染色質物理覆蓋率與對照實驗分析。<br>
+              <strong>i–j. 與群體 Hi-C 數據的交叉驗證。</strong>成像所得染色體空間交互矩陣與 Micro-C/Hi-C 第一主成分特徵向量（A/B 區室）高度一致（\(r = 0.91\)）。<br>
+              <strong>k–l. 與 Lamin B1 DamID 定序數據的相關性。</strong>成像測得的基因組與核膜關聯頻率與 pA-DamID 定序信號強烈吻合（\(r = 0.81\)）。
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 3: Spatial multi-omics in complex tissues -->
+      <section id="cerebellum-atlas">
+        <h2 class="section-heading">
+          <span>3. 小鼠小腦單細胞空間多組學圖譜</span>
+          <span class="section-heading-en">Spatial multi-omics in complex tissues</span>
+        </h2>
+        <p>
+          在細胞株中完成技術驗證後，我們進一步在天然原生組織（naive tissue）中探索染色質組織與基因調控之間的深層關聯。我們選擇了<strong>成年小鼠小腦</strong>（adult mouse cerebellum），因為小腦是一個解剖結構高度分明且富含多樣化細胞類型的神經中樞組織<sup>38</sup>。我們利用 DNA seqFISH+（100,049 個位點）、intron seqFISH+（17,856 個基因）、mRNA seqFISH（60 個標誌基因）以及循序免疫螢光（27 種亞核標記），全面評估了小腦細胞核組織的細胞類型特異性。
+        </p>
+        <p>
+          藉由 mRNA seqFISH 的轉錄組分析，我們精準鑑定了成年小鼠小腦中的各主要細胞類型，並在組織切片中高解析解析了它們的空間分佈（<strong>圖 2a–c</strong> 以及延伸數據圖 7–9）。所鑑定的細胞族群涵蓋各類神經元：浦肯野細胞（Purkinje cells）、浦肯野層中間神經元（PLIs）、分子層中間神經元亞型（MLI1 與 MLI2）以及顆粒細胞（granule cells）；同時涵蓋非神經元膠質細胞：伯格曼膠質細胞（Bergmann glia）、星形膠質細胞（astrocytes）、寡突膠質前驅細胞（OPCs）、成熟寡突膠質細胞（ODCs）以及血管內皮細胞（endothelial cells）。在 <strong>4,015 個高品質單細胞</strong>中，我們確認了小腦皮質經典的分層結構特徵，例如浦肯野神經元與伯格曼膠質細胞緊密交織排列於浦肯野細胞層，並緊鄰高細胞密度的顆粒細胞層（<strong>圖 2a</strong>）。
+        </p>
+        <p>
+          在同一批細胞中，我們同步記錄了 27 種亞核標記的螢光影像，涵蓋核纖層蛋白 Lamin B1、核仁標記（Fibrillarin, ITS1）、核斑點標記（SF3A66, SON, SRRM2, CPSF6）、活性轉錄標記（RNA Pol II Ser5-P, RNA Pol II Ser2-P）、以及組蛋白化學修飾（H3K27ac, H3K4me3, H3K9ac, H3K27me3, H3K9me3, H4K20me3, H3K27me2, macroH2A1 等）。透過計算單細胞中每個 25 kb 基因座與各免疫螢光信號強度的空間重合度（利用 z-score 標準化），我們建立了跨越全染色體、單基因解析度的原位「空間染色質圖譜（imaging-based chromatin profiles）」（<strong>圖 2d–f</strong>）。
+        </p>
+        <p>
+          <strong>活性 vs 抑制性染色質的細胞多樣性對比：</strong><br>
+          當我們比較不同細胞類型之間的染色質圖譜時，發現了一項顛覆性的規律：<strong>全基因組範圍內，抑制性染色質區域（如 H3K27me3、H4K20me3、H3K9me3、Lamin B1）在不同細胞類型間的異質變異程度遠遠高於活性染色質區域（如 SF3A66、SON、CPSF6、RNAPIISer5-P）</strong>（<strong>圖 2g</strong> 及延伸數據圖 10e–g）。活性染色質與核斑點的結合圖譜在神經元與膠質細胞間展現出廣泛的高度保守性（跨細胞類型皮爾森相關係數 \(r pprox 0.85\sim 0.95\)）；相反地，抑制性組蛋白修飾（特別是 Polycomb 抑制標記 H3K27me3 及組成型異染色質標記 H4K20me3）在不同細胞類型間則發生劇烈的重編程重構（例如浦肯野細胞與伯格曼膠質細胞之間的相關係數驟降至 \(r = 0.24\)；<strong>圖 2g</strong>）。這表明細胞命運的特化與細胞類型特異性功能的維持，主要銘刻於抑制性染色質景觀的空間重塑之中。
+        </p>
+
+        <!-- Figure 2 -->
+        <figure class="article-figure" id="fig2">
+          <img src="figures/Figure_2.png" alt="圖 2：成年小鼠小腦的單細胞空間多組學">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 2. 成年小鼠小腦的單細胞空間多組學 (Single-cell spatial multi-omics in the adult mouse cerebellum)</div>
+            <p>
+              <strong>a. 成年小鼠小腦的空間細胞類型架構。</strong>利用 mRNA seqFISH 鑑定的主要細胞類型（浦肯野細胞、伯格曼膠質細胞、顆粒細胞、MLI1、MLI2+PLI、星形膠質細胞等）在小腦皮質組織切片中的原位分佈，清晰呈現分子層、浦肯野細胞層與顆粒層。<br>
+              <strong>b. 單細胞新生轉錄組（intron seqFISH+）。</strong>在單個浦肯野細胞與伯格曼膠質細胞中展示活躍轉錄位點的高解析度空間分佈。<br>
+              <strong>c. 4,015 個單細胞轉錄組的 UMAP 分群圖。</strong>展示依據 mRNA seqFISH 表達譜清晰劃分的神經元與非神經元細胞簇。<br>
+              <strong>d. 單細胞雙層 DNA seqFISH+ 染色質構型。</strong>展示單個細胞核內解析至 25 kb 的 3D 染色質位點分佈。<br>
+              <strong>e. 多標記循序免疫螢光影像疊合。</strong>展示單細胞核中核斑點（SF3A66）、活性轉錄（RNAPIISer5-P）、核纖層（Lamin B1）及異染色質標記（H3K9me3, H3K27me3）的細膩微觀結構。<br>
+              <strong>f. 浦肯野細胞中 15 號染色體的空間染色質圖譜。</strong>沿染色體座標展示 GC 含量、基因密度，以及對應於核斑點、RNA Pol II、H3K9me3、H3K27me3 和 Lamin B1 的成像標準化 z-score 軌跡。<br>
+              <strong>g. 跨細胞類型染色質特徵相關性矩陣。</strong>成對細胞類型相關性分析揭示：活性染色質標記（如 SF3A66）在不同細胞間高度保守（\(r = 0.89\)）；而抑制性染色質標記（如 H3K27me3）在浦肯野神經元與伯格曼膠質細胞間展現出顯著的重組差異（\(r = 0.24\)）。
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 4: Distinct active chromatin markers -->
+      <section id="active-chromatin">
+        <h2 class="section-heading">
+          <span>4. 活性染色質標記與轉錄調控：核斑點 vs RNA Pol II 焦點</span>
+          <span class="section-heading-en">Distinct active chromatin markers organize transcriptionally active loci</span>
+        </h2>
+        <p>
+          在傳統細胞核生物學觀念中，核斑點（nuclear speckles）一直被視為活性基因富集與高效轉錄剪接的主要核內樞紐<sup>2,44–47</sup>。然而，由於以往技術無法在單細胞中同時精確繪製數萬個基因的單基因空間座標與多種活性標記，其他活躍轉錄微環境的特異功能一直未被充分揭示。
+        </p>
+        <p>
+          利用雙層 DNA seqFISH+ 提供的 25 kb 解析度，我們在單細胞中同時分析了剪接因子 <strong>SF3A66</strong>（標記核斑點）與起始型磷酸化 RNA 聚合酶 II <strong>RNAPIISer5-P</strong>（標記轉錄起始焦點）的空間分佈，並發現活性基因組區域可嚴格區分為三個在物理特徵與功能上截然不同的子結構域（<strong>圖 3a–c</strong>）：
+        </p>
+        <ol style="line-height: 1.85; margin-bottom: 20px;">
+          <li><strong>核斑點結構域（Nuclear Speckle Domains）：</strong>顯著富集高 GC 含量、超高基因密度，且主要包含短基因（長度中位數 &lt;50 kb）的組成型高表達基因（如管家基因）。這些位點緊密包圍在 SF3A66 核斑點邊緣。</li>
+          <li><strong>RNAPIISer5-P 寬峰結構域（RNAPIISer5-P broad domains）：</strong>在染色質上跨越數百 kb 的廣泛富集區域，具有中等基因密度與長基因富集。</li>
+          <li><strong>RNAPIISer5-P 尖峰結構域（RNAPIISer5-P sharp domains）：</strong>高度局域化的 RNA Pol II 轉錄焦點。</li>
+        </ol>
+        <div class="callout-box callout-note">
+          <strong>🔬 重大生物學發現：神經元超長基因與 RNA Pol II 焦點的特異偶聯</strong><br>
+          大腦神經元中普遍表達長度大於 200 kb 甚至超過 1 Mb 的「超長基因」（long genes）。這些長基因編碼神經細胞黏附分子、離子通道以及突觸受體，其轉錄異常與自閉症譜系障礙（ASD）、蕾特氏症（Rett syndrome）等神經發育疾病緊密相關<sup>48–51</sup>。<br>
+          以往人們推測長基因可能由核斑點負責支持轉錄。然而，本研究出乎意料地揭示：<strong>細胞類型特異性高表達的長基因（如 <i>Cadps2</i>, <i>Kcnd2</i>, <i>Slc4a4</i>, <i>Dpp10</i>, <i>Cntnap5b</i>, <i>Pam</i> 等）顯著且特異地與 RNAPIISer5-P 聚集焦點空間締合，但被嚴格排除在 SF3A66 核斑點之外！</strong>（<strong>圖 3d–g</strong>）
+        </div>
+        <p>
+          單細胞新生轉錄組（intron seqFISH+）與單核 RNA 定序（snRNA-seq）數據進一步證明，這些長基因在浦肯野細胞或伯格曼膠質細胞中的高表達水平，與其在單細胞中進入 RNAPIISer5-P 焦點的機率高度正相關（<strong>圖 3g,h</strong>）。這項發現確立了哺乳動物細胞核內存在兩套平行的活性轉錄組織架構：核斑點負責組織高密度、短鏈的常規轉錄；而高度特化的 RNA Pol II 轉錄焦點則專門承載長鏈、神經特異性功能基因的高效表達。
+        </p>
+
+        <!-- Figure 3 -->
+        <figure class="article-figure" id="fig3">
+          <img src="figures/Figure_3.png" alt="圖 3：不同活性染色質標記組織轉錄活性基因座">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 3. 不同活性染色質標記組織轉錄活性基因座 (Distinct active chromatin markers organize transcriptionally active genomic loci)</div>
+            <p>
+              <strong>a. 活性結構域分類。</strong>依據 SF3A66（核斑點）與 RNAPIISer5-P（轉錄焦點）染色質圖譜，將浦肯野細胞與伯格曼膠質細胞中的活性基因座分類為核斑點結構域、RNAPIISer5-P 寬峰結構域與尖峰結構域。<br>
+              <strong>b. 單細胞活性微區可視化。</strong>展示單個細胞核中 DNA 位點與 SF3A66 及 RNAPIISer5-P 焦點的空間共定位與物理分離。<br>
+              <strong>c. 基因組物理特徵相關性。</strong>核斑點結構域具有極高的 GC 含量與基因密度；而 RNAPIISer5-P 結構域則呈現相對較低的 GC 含量與長基因富集。<br>
+              <strong>d–e. 典型長基因座的雙重活性軌跡。</strong>在 6 號染色體上展示 <i>Cadps2</i>（長度 420 kb）等長基因：在細胞特異高表達時，該基因座表現出強烈的 RNAPIISer5-P 尖銳富集峰，但完全缺乏 SF3A66 核斑點信號。<br>
+              <strong>f. 基因長度與標記結合偏好性的關係。</strong>隨著基因長度增加（特別是 &gt;200 kb 的超長基因），其與 RNAPIISer5-P 焦點的空間締合度顯著升高，而與核斑點的關聯度則顯著下降。<br>
+              <strong>g–h. 空間締合與單細胞轉錄活性的定量偶聯。</strong>結合單核 RNA-seq 與原位新生轉錄本分析，證實長基因在特定細胞中的表達爆發與 RNAPIISer5-P 焦點結合率呈現高度統計學顯著偶聯。
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 5: Repressive chromatin -->
+      <section id="repressive-chromatin">
+        <h2 class="section-heading">
+          <span>5. 抑制性染色質的細胞特異性組織：H3K27me3</span>
+          <span class="section-heading-en">Cell-type-specific organization of repressive chromatin regions</span>
+        </h2>
+        <p>
+          正如前述分析所示，抑制性染色質在細胞間展現出極強的重塑彈性。我們首先深入探討兼性異染色質（facultative heterochromatin）標記 <strong>H3K27me3</strong>（由 Polycomb 抑制複合體 PRC2 催化產生）的空間組織規律。
+        </p>
+        <p>
+          在小腦組織中，我們發現 H3K27me3 標記的區域在浦肯野細胞與分子層中間神經元（MLI1）之間表現出劇烈的細胞特異性分化（<strong>圖 4a–d</strong>）。深入分析這些細胞特異性 H3K27me3 結構域的基因組特徵，我們獲得了兩項關鍵發現：
+        </p>
+        <ul style="line-height: 1.8; margin-bottom: 20px;">
+          <li><strong>非神經與早期發育長基因的精準抑制：</strong>在終末分化的浦肯野神經元中，H3K27me3 特異性地高度富集在數個發育期或非神經譜系特異性的長基因座上，例如受體型酪胺酸磷酸酶基因 <i>Ptprd</i>（長達 2.3 Mb）、麩胺酸受體亞基基因 <i>Grin2b</i> 以及發育調控 <i>Hox</i> 基因簇（<strong>圖 4a–c</strong>）。這些基因在浦肯野細胞中處於完全沉默狀態，但在其他譜系中活躍。</li>
+          <li><strong>遠離核纖層的核內部定位：</strong>傳統觀念往往將異染色質等同於邊緣化分佈（即緊貼核纖層的 LADs）。然而，我們發現被 H3K27me3 標記的長基因座雖然受到深度抑制，但它們卻<strong>位於細胞核內部</strong>，與核纖層蛋白 Lamin B1 完全分離（Lamin B1 z-score 顯著為負值；<strong>圖 4a,d</strong>）。</li>
+        </ul>
+        <p>
+          更引人注目的是，利用單細胞單等位基因（single-allele）解析能力，我們觀察到這些 H3K27me3 結構域在個別單細胞的兩條同源染色體上展現出顯著的<strong>等位基因非對稱性</strong>（allele-dependent variation）：只有當特定等位基因實體上被 H3K27me3 蛋白微區包裹時，該等位基因的新生轉錄活性才被完全阻斷（<strong>圖 4e</strong> 及延伸數據圖 11e,f）。這為 Polycomb 複合物在單細胞原生染色質環境中的原位物理封閉壓制提供了直接的超高解析度可視化證據。
+        </p>
+
+        <!-- Figure 4 -->
+        <figure class="article-figure" id="fig4">
+          <img src="figures/Figure_4.png" alt="圖 4：抑制性染色質區域的細胞類型特異性組織">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 4. 抑制性染色質區域的細胞類型特異性組織 (Cell-type-specific organization of repressive chromatin regions)</div>
+            <p>
+              <strong>a. 浦肯野細胞與 MLI1 間 H3K27me3 差異位點的特徵對比。</strong>浦肯野特異性 H3K27me3 位點富集於長基因，且 Lamin B1 關聯評分顯著偏低，證實其深處核中心內部。<br>
+              <strong>b–c. 典型發育與受體基因座的 H3K27me3 空間圖譜。</strong>展示 <i>Ptprd</i>（長度 2.3 Mb）與 <i>Grin2b</i> 基因座在浦肯野細胞中展現高度特異的 H3K27me3 富集峰，伴隨轉錄的新生信號完全消失；而在伯格曼膠質細胞或 MLI1 中則無此抑制標記。<br>
+              <strong>d. 抑制性結構域的三維徑向核定位。</strong>H3K27me3 富集的長基因座普遍分佈於細胞核中內部，與核周緣核纖層形成顯著的空間物理隔離。<br>
+              <strong>e. 單細胞單等位基因解析度下的 H3K27me3 壓制狀態。</strong>在個別浦肯野細胞中，同源染色體等位基因對 H3K27me3 微區的結合呈現獨立異質性，且與單等位基因轉錄沉默嚴格對應。<br>
+              <strong>f–h. H4K20me3 組成型異染色質的獨特微觀組織。</strong>展示 H4K20me3 在浦肯野細胞中形成環繞主衛星序列（MajSat）染色質中心的特異結構域，富集於 7 號和 17 號染色體，並特異覆蓋非 CpG 甲基化荒漠區（mCH deserts）與品系特異多樣性區域（SSDRs）。<br>
+              <strong>i–k. 浦肯野細胞特異性基因簇的 H4K20me3 標記。</strong>鋤鼻器受體（<i>Vmn</i>）、分泌珠蛋白（<i>Scgb</i>）與鋅指蛋白（<i>Zfp</i>）基因簇高度富集 H4K20me3，在單等位基因及群體水平皆維持穩固的內部異染色質微區聚集。
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 6: H4K20me3-marked chromatin regions & 3D Genome Organization -->
+      <section id="h4k20me3-organization">
+        <h2 class="section-heading">
+          <span>6. H4K20me3 塑造浦肯野神經元的 3D 基因組與跨染色體樞紐</span>
+          <span class="section-heading-en">H4K20me3 shapes 3D genome and inter-chromosomal hubs</span>
+        </h2>
+        <p>
+          接著，我們將目光轉向組成型異染色質（constitutive heterochromatin）的重要標記——<strong>組蛋白 H4 離胺酸 20 三甲基化（H4K20me3）</strong>。H4K20me3 以往被認為主要參與異染色質緊縮與轉錄沉默<sup>67</sup>，並在嗅覺受體基因的單等位基因選擇<sup>68–72</sup>及蕾特氏症候群<sup>40</sup>中扮演特定角色。然而，在完整複雜大腦組織中，H4K20me3 的細胞特異性基因組結合圖譜及其對 3D 染色質高級結構的影響，此前完全處於未知狀態。
+        </p>
+        <p>
+          在小腦皮質中，我們發現 H4K20me3 免疫螢光信號在<strong>浦肯野神經元</strong>中呈現出極其獨特的大型微區結構，緊密環繞在由主衛星序列（major satellites, MajSat）標記的著絲粒周邊異染色質（pericentromeric heterochromatin）周圍（<strong>圖 4f</strong> 及延伸數據圖 12a）。
+        </p>
+        <div class="callout-box callout-tip">
+          <strong>🧬 H4K20me3 特異結合位點的四大基因組特徵：</strong><br>
+          1. <strong>特定染色體強烈富集：</strong>與 MajSat 嚴格局限於每條染色體前端 2 Mb 之內的著絲粒區域不同，H4K20me3 結合位點廣泛分佈在特定染色體的長臂全域，尤其是 <strong>7 號與 17 號染色體</strong>（<strong>圖 4g,h</strong>）。<br>
+          2. <strong>排斥 H3K27me3 與核纖層：</strong>這些位點顯著缺乏 H3K27me3 和 Lamin B1 標記，代表其屬於獨立於 Polycomb 和傳統 LADs 的全新異染色質子類群（延伸數據圖 12b,c）。<br>
+          3. <strong>高度覆蓋 mCH 荒漠區與 SSDRs：</strong>這些位點精確落在大腦發育過程中無法累積非 CpG 胞嘧啶甲基化的「<strong>mCH 荒漠區</strong>（mCH deserts）」<sup>73,74</sup>，以及「品系特異性多樣性區域（SSDRs）」<sup>75,76</sup>（<strong>圖 4h</strong>）。<br>
+          4. <strong>專一性標記特異基因簇：</strong>在編碼蛋白質的基因組區域中，H4K20me3 高度富集於特定基因家族簇，包括<strong>鋤鼻器受體（<i>Vmn</i>）</strong>、<strong>分泌珠蛋白（<i>Scgb</i>）</strong>、<strong>鋅指蛋白（<i>Zfp</i>）</strong>以及 <i>Skint</i> 基因簇（<strong>圖 4i–k</strong> 及延伸數據圖 12e）。
+        </div>
+
+        <h3 class="sub-heading">細胞核徑向重定位與反轉重組 (Radial 3D Genome Reorganization)</h3>
+        <p>
+          在常規哺乳動物細胞中，異染色質通常被錨定於細胞核最外圍（緊貼核膜核纖層）。然而，在終末分化的神經元中，染色質會經歷劇烈的徑向重組<sup>74,77</sup>。我們的空間多組學測量揭示了驚人的譜系特異性對比：
+        </p>
+        <p>
+          在<strong>伯格曼膠質細胞</strong>中，上述 <i>Vmn</i> 基因簇與 mCH 荒漠位點均正常分佈於細胞核周緣，與 Lamin B1 緊密結合；然而，在相鄰的<strong>浦肯野神經元</strong>中，這些相同的基因組位點卻<strong>全面脫離核周緣，劇烈內縮至細胞核深處的幾何中心</strong>，集中包裹在內部的 H4K20me3 / MajSat 異染色質核心周圍！（<strong>圖 5d</strong>）。這種現象呼應了夜行性動物視網膜桿狀感光細胞中著名的「反轉細胞核（inverted nucleus）」假說<sup>41,43</sup>，證實小腦浦肯野神經元在發育成熟過程中，藉由 H4K20me3 介導的相分離或聚集凝聚，驅動了大規模的染色體向心反轉重組。
+        </p>
+
+        <h3 class="sub-heading">跨染色體相互作用樞紐 (Inter-chromosomal Hubs)</h3>
+        <p>
+          更為震撼的是，雙層 DNA seqFISH+ 測繪的空間成對物理距離顯示，這些富集 H4K20me3 的基因座在神經元空間中並非孤立存在，而是跨越巨大的基因組距離乃至不同染色體相互靠攏（<strong>圖 5a–c</strong>）。
+        </p>
+        <p>
+          成對空間距離與三維點雲分析表明，在單個浦肯野細胞與 MLI1 神經元中，<strong>高達 50.7% 與 46.7% 的 H4K20me3 聚集簇是由跨越不同染色體的「跨染色體樞紐（inter-chromosomal hubs）」所構成</strong>（例如 4 號、7 號、12 號與 17 號染色體上的 <i>Vmn</i> 簇與荒漠區在細胞核中心緊密靠攏聚集，形成多染色體高階複合體）；而在伯格曼膠質細胞中，具有這種跨染色體三維結構的比例僅有 18.0%（<strong>圖 5b,c</strong>）。
+        </p>
+        <p>
+          此外，長距離順式染色體互作（例如 4 號染色體 122.0 Mb 與 144.0 Mb 處兩座相距 22 Mb 的遠距位點）在浦肯野神經元中是由中央的 H4K20me3 結構域拉近維持，而在伯格曼膠質細胞中則轉由周緣的核纖層 Lamin B1 牽引維持（<strong>圖 5d</strong>）。這確鑿證實了：<strong>相同的基因組三維拓撲互作，在不同細胞譜系中可由完全不同的亞核細胞器（H4K20me3 核心 vs 核纖層）在細胞核的不同徑向位置差異化實現！</strong>
+        </p>
+
+        <!-- Figure 5 -->
+        <figure class="article-figure" id="fig5">
+          <img src="figures/Figure_5.png" alt="圖 5：細胞特異性亞核結構與 3D 基因組組織">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 5. 細胞類型特異性亞核結構與 3D 基因組組織 (Cell-type-specific subnuclear structures and 3D genome organization)</div>
+            <p>
+              <strong>a. 成對基因組位點的群體平均空間距離矩陣。</strong>展示浦肯野神經元、MLI1 與伯格曼膠質細胞中以 1.5 Mb 區間計算的染色體內與染色體間物理距離，黑色圓圈標註浦肯野特異性 H4K20me3 結合位點對的聚集位置。<br>
+              <strong>b. 單細胞 3D 空間微觀影像。</strong>展示浦肯野細胞與伯格曼膠質細胞核中 H4K20me3 染色質微區（綠色/青色）與對應染色體位點（彩色圓點）的真實三維分佈。浦肯野細胞中不同染色體的位點高度聚攏於核中心。<br>
+              <strong>c. 跨染色體空間距離累積機率分佈。</strong>與隨機基因座對（灰線）相比，各標記前 5% 強締合位點對之間的跨染色體物理距離顯著縮短，證實 H4K20me3 介導強烈的跨染色體空間群集。<br>
+              <strong>d. 神經元與膠質細胞中 3D 基因組組織架構模式圖。</strong>在小腦浦肯野神經元與 MLI1 中，特定的遠距染色質位點與基因簇被牽引至細胞核內部的 H4K20me3 聚集微區，形成高階跨染色體樞紐（inter-chromosomal hubs）；而在伯格曼膠質細胞中，相同位點則被錨定於核周緣的核纖層（Lamin B1）。
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 7: Discussion -->
+      <section id="discussion">
+        <h2 class="section-heading">
+          <span>7. 討論與未來展望</span>
+          <span class="section-heading-en">Discussion</span>
+        </h2>
+        <p>
+          在本項研究中，我們展示了基於高解析度 seqFISH 的單細胞原位空間多組學技術，如何以前所未有的視野揭示複雜哺乳動物組織中細胞類型特異性的染色質組織架構與基因調控原理。
+        </p>
+        <p>
+          以往，全基因組原位成像技術（如第一代 DNA seqFISH+<sup>7,8</sup>、DNA-MERFISH<sup>5</sup> 或原位基因組定序 IGS<sup>6</sup>）受限於光學擁擠效應，空間覆蓋步長通常停留在 1 Mb 以上，無法辨別單個基因或區分緊密相鄰的亞核結構。本研究開發的<strong>雙層 DNA seqFISH+</strong> 突破了這一極限，在單細胞中將檢測通量提升了整整一個數量級（達到 100,049 個 25 kb 位點），使科學家首次能夠在個別長基因尺度上觀察到細胞核區室化現象。
+        </p>
+        <p>
+          <strong>核心生物學啟示：</strong>
+        </p>
+        <ul style="line-height: 1.85; margin-bottom: 24px;">
+          <li><strong>活化與壓制的非對稱性：</strong>活性染色質在不同細胞譜系中保持了驚人的空間架構穩定性；而細胞特化與細胞命運決定的關鍵標記，則是抑制性異染色質（H3K27me3 與 H4K20me3）在核空間內的深度重組。</li>
+          <li><strong>長基因的特異性轉錄樞紐：</strong>超長神經功能基因（&gt;200 kb）在轉錄爆發時並非依賴核斑點，而是高度特異地在 RNA Pol II Ser5-P 聚集焦點處組裝，解決了長期以來關於神經長基因轉錄微環境的爭議。</li>
+          <li><strong>H4K20me3 作為全新 3D 基因組組織者：</strong>除了已知的嗅覺受體基因調控之外，H4K20me3 在神經系統中扮演著廣泛且關鍵的染色體空間組織角色，它不僅錨定 mCH 荒漠區與特定基因簇（如 <i>Vmn</i>、<i>Zfp</i>、<i>Skint</i>），更驅動了神經元特有的細胞核徑向向心重排與跨染色體交互樞紐的形成。這些微觀結構在各類神經精神疾病（如蕾特氏症候群、神經退行性病變）中的異常改變，將成為未來轉化醫學研究的重要靶標<sup>40,82,83</sup>。</li>
+        </ul>
+
+        <h3 class="sub-heading">技術局限性 (Technical limitations)</h3>
+        <p>
+          我們客觀指出本項空間多組學技術仍存在若干限制：
+        </p>
+        <ol style="line-height: 1.85; font-size: 1.02rem; padding-left: 24px; margin-bottom: 24px;">
+          <li><strong>空間解析度與物理鄰近性：</strong>目前基於成像的染色質圖譜測量的是 DNA 位點與免疫螢光訊號的「空間物理鄰近性」（spatial proximity），而非直接的分子級生物化學接觸。常規免疫螢光的繞射極限解析度約為 200–300 nm，未來可透過結合單分子超高解析成像技術（如 STORM/PALM/STED/MINFLUX）<sup>37,85</sup>進一步縮小物理誤差。</li>
+          <li><strong>螢光動態範圍線性化：</strong>為了跨不同免疫螢光標記系統性構建染色質圖譜，我們對各細胞中每種標記的螢光強度進行了線性標準化。這種方法具備系統性與高可比性，但對於在細胞核中動態範圍極為懸殊的抗原標記，可能引入一定的靈敏度波動。</li>
+          <li><strong>染色體區塊邊界效應：</strong>雙層條碼編碼方案在 1.5 Mb 染色體塗染區塊交界處對 DNA 位點的檢出率存在微弱降低，這在成對物理距離熱圖中呈現出微細的塊狀條紋，可能在微觀上微弱限制對極局部超小 DNA 環（looping）的辨析。但對宏觀的細胞特異性染色質圖譜幾乎無可察覺的影響。</li>
+          <li><strong>化學固定與雜交對超微結構的潛在擾動：</strong>雖然樣品在宏觀核形狀上未觀察到明顯形變，但化學固定與甲醯胺變性雜交步驟仍可能對極細微尺度的染色質超微結構造成微量擾動。</li>
+        </ol>
+      </section>
+
+      <!-- Section 8: Methods -->
+      <section id="methods">
+        <h2 class="section-heading">
+          <span>8. 材料與方法詳述</span>
+          <span class="section-heading-en">Materials and Methods</span>
+        </h2>
+
+        <h3 class="sub-heading">數據報告規範 (Data reporting)</h3>
+        <p>
+          本研究未採用統計方法預先估算樣本量。實驗未進行隨機分組，在實驗實施及結果評估過程中研究人員未採用盲法。所有主要實驗均包含至少兩次獨立生物學重複，並在各細胞類型中獲得一致結論。
+        </p>
+
+        <h3 class="sub-heading">RNA seqFISH+ 編碼策略 (RNA seqFISH+ encoding strategy)</h3>
+        <p>
+          為了在細胞培養實驗中原位解析 1,194 個基因的 mRNA 表達譜，我們採用了改良版 RNA seqFISH+ 編碼方案<sup>17</sup>，包含 16 種偽彩基底（pseudocolour bases）進行 4 輪條碼化雜交（包含 1 輪糾錯校驗），單一螢光通道（635 nm）的理論編碼容量可達 \(16^3 = 4,096\) 個基因。另有 64 種 mRNA 及非編碼 RNA 物種在 488 nm 通道中以非條碼化方式循序檢測。
+        </p>
+        <p>
+          為了以超高解析度繪製細胞核內新生轉錄組（17,856 個基因，通常對應於轉錄活躍位點）<sup>16</sup>，我們設計了針對內含子（intron）的 seqFISH+ 編碼策略：由 12 種偽彩基底進行 5 輪條碼化雜交（含 1 輪糾錯），在 561 nm 單一螢光通道中可容納高達 \(12^4 = 20,736\) 個基因。該方法能夠在次像素（sub-pixel）解析度下精準定位內含子新生 RNA 的超微空間質心。
+        </p>
+        <p>
+          在小鼠小腦組織切片實驗中，我們在 635 nm 通道檢測 60 個細胞類型標誌 mRNA，並在 561 nm 通道同時執行 17,856 個基因的 intron seqFISH+ 新生轉錄組測繪。
+        </p>
+
+        <h3 class="sub-heading">雙層 DNA seqFISH+ 編碼策略 (Two-layer DNA seqFISH+ encoding strategy)</h3>
+        <p>
+          為了以 25 kb 步長解析小鼠二倍體全基因組，我們建立了結合「繞射極限單一位點循序讀出」與「染色體塗染區塊條碼編碼」的雙層策略。小鼠 mm10 基因組被分割為 100,049 個非重疊的 25 kb 位點，每 60 個位點歸入一個 1.5 Mb 的染色體塗染區塊（chromosome paint block）。全基因組共劃分為 1,678 個區塊，並按染色體座標均勻分配至 635 nm、561 nm 與 488 nm 三個正交光譜通道（分別使用 560、559 和 559 個區塊）。
+        </p>
+        <p>
+          整個雙層解碼過程累計執行 96 輪原位雜交與成像（補充表格 2）：
+        </p>
+        <ul style="line-height: 1.8; margin-bottom: 20px;">
+          <li><strong>前 60 輪成像（位點層，Locus Layer）：</strong>在 3 個通道中，依據基因組相對座標，循序讀出每個 1.5 Mb 區塊內的第 1 至第 60 個 25 kb 位點。這 60 輪成像能夠明確每個訊號點在區塊內部的相對順序編號，但尚未區分其屬於哪一染色體區塊。</li>
+          <li><strong>後 36 輪成像（區塊層，Block Layer）：</strong>採用基於 9 種偽彩基底的 4 輪條碼化塗染方案（含 1 輪嚴格糾錯輪次），在 3 個通道中對各 1.5 Mb 區塊的整體身分進行條碼解碼，單通道理論可解碼 \(9^3 = 729\) 個塗染區塊。</li>
+        </ul>
+        <p>
+          該策略將空間光學擁擠從「十萬個點互撞」大幅降維至「區塊內 60 個點循序點亮」，理論總容量達 \(60 	imes 729 	imes 3 = 131,220\) 個位點，足以覆蓋小鼠與人類全基因組。
+        </p>
+
+        <h3 class="sub-heading">探針設計與合成 (Probe design and synthesis)</h3>
+        <p>
+          DNA seqFISH+ 的染色體初級雜交探針選自 PaintSHOP 資源庫（mm10 newBalance DNA FISH 探針集）<sup>89</sup>。初級探針與基因組目標結合序列長約 35–42 nt，兩側分別偶聯 15 nt 讀出探針結合位點及 20 nt 引子擴增結合位點，總長約 135–150 nt。每 25 kb 位點挑選 30 條脫靶評分最低的高特異性寡核苷酸探針。由 Twist Bioscience 進行高通量高保真寡核苷酸庫化學合成，並藉由有限循環 PCR 擴增、體外轉錄（T7 轉錄）及逆轉錄酶催化生成高濃度單鏈 DNA（ssDNA）初級探針庫。螢光標記讀出探針（15 nt）則直接偶聯 Alexa Fluor 488、Cy3b 或 Alexa Fluor 647 螢光染料。
+        </p>
+
+        <h3 class="sub-heading">組織切片與多輪原位成像流程 (Tissue preparation and automated imaging)</h3>
+        <p>
+          成年 C57BL/6J 小鼠（8–10 週齡）經深麻醉後取腦，4% 多聚甲醛（PFA）灌注固定，低溫蔗糖脫水包埋，以冷凍切片機製備 10 μm 厚的小腦矢狀切片，貼附於表面經功能化矽烷化修飾的高折射率蓋玻片上。樣品經 0.1 N HCl 溫和通透化，依序執行：
+        </p>
+        <ol style="line-height: 1.85; margin-bottom: 20px;">
+          <li>mRNA seqFISH 雜交與讀出（標定 60 個細胞類型標記基因）；</li>
+          <li>intron seqFISH+ 雜交與 5 輪解碼（17,856 個新生轉錄本）；</li>
+          <li>50% 甲醯胺/2× SSC 中 80°C 變性後進行雙層 DNA seqFISH+ 初級探針雜交（37°C 孵育 48 小時）；</li>
+          <li>自動微流控儀執行 96 輪讀出探針結合、高解析 Z-stack 成像、化學淬滅與洗脫；</li>
+          <li>循序免疫螢光（Sequential IF）：依序進行 27 種亞核抗體結合與螢光二次抗體顯色，每輪完成成像後利用甲醯胺或溫和蛋白酶清除二次抗體，確保無螢光殘留。</li>
+        </ol>
+
+        <h3 class="sub-heading">影像處理、點檢測與條碼解碼 (Image processing and decoding)</h3>
+        <p>
+          顯微鏡原始 Z-stack 圖像（步長 0.35 μm）首先經由基於 DAPI 與核孔複合體信號的剛體旋轉和平移算法進行次像素級 3D 空間配準對齊。利用局部背景扣除（Rolling-ball filter）與 3D 高斯拉普拉斯濾波（LoG filter）增強微弱點源信號，並利用 3D 連通分量質心演算法精確定位每個繞射極限螢光斑點的實體空間坐標（x, y, z）。
+        </p>
+        <p>
+          在條碼解碼階段，利用前 60 輪位點訊號與後 36 輪區塊偽彩組合進行交叉匹配。利用歐氏距離最近鄰法則匹配點位與區塊，並施加嚴格的漢明距離（Hamming distance）糾錯閾值，將假陽性背景雜訊剔除率控制在 99% 以上。同源染色體（maternal 與 paternal 等位基因）藉由基於空間物理鄰近度的層次凝聚聚類演算法（hierarchical clustering）在單細胞內部有效分開。
+        </p>
+
+        <h3 class="sub-heading">空間染色質圖譜構建與統計學分析 (Chromatin profiling and statistical analysis)</h3>
+        <p>
+          為了定量評估某個 25 kb 基因座與特定亞核結構（如核斑點 SF3A66、RNAPIISer5-P、H3K27me3 等）的空間關聯，我們在各細胞內測量該位點質心處對應免疫螢光通道的空間像素強度，並在全核範圍內計算 z-score：
+          \[
+            z = rac{I_{	ext{locus}} - \mu_{	ext{nucleus}}}{\sigma_{	ext{nucleus}}}
+          \]
+          將同一細胞類型內的所有單細胞等位基因數據整合，計算各基因座在該細胞類型中的平均 z-score 與富集比例。染色質區域的富集峰（peaks）利用 MACS2 衍生之空間連續性檢測算法定義。不同細胞類型間的統計學顯著性差異採用雙側 Wilcoxon 符號秩和檢驗（two-sided Wilcoxon signed rank-sum test）評估，顯著性閾值設為 \(P &lt; 0.01\)。
+        </p>
+      </section>
+
+      <!-- Section 9: Extended Data Figures Legends -->
+      <section id="extended-data">
+        <h2 class="section-heading">
+          <span>9. 延伸數據圖詳細圖說</span>
+          <span class="section-heading-en">Extended Data Figure Legends</span>
+        </h2>
+        
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 1 (Extended Data Fig. 1) · 雙層 DNA seqFISH+ 詳細流程與編碼示意圖：</strong><br>
+          展示 mm10 基因組劃分為 1.5 Mb 染色體塗染區塊（包含 60 個 25 kb 位點）的層次化構建過程；詳細列出前 60 輪位點循序讀出與後 36 輪區塊 9 色偽彩編碼的正交雜交化學反應、微流體管路切換與光學檢測時序。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 2 (Extended Data Fig. 2) · mESCs 中 mRNA 與內含子 seqFISH+ 的驗證：</strong><br>
+          比較 mRNA seqFISH+ 與批量 RNA-seq（bulk RNA-seq）在 1,194 個基因上的表達計數相關性（\(r = 0.88\)）；展示內含子 seqFISH+ 檢測到的 17,856 個基因的新生轉錄爆發點在轉錄活躍位點處的高度局域化特徵。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 3 (Extended Data Fig. 3) · mESCs 中 DNA seqFISH+ 的解析度與精確度驗證：</strong><br>
+          單細胞檢出效率分析；相鄰 25 kb 位點的物理定位精度測定（xy 方向 &lt;50 nm，z 方向 &lt;100 nm）；展示同源染色體等位基因空間分離演算法的準確性驗證。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 4 (Extended Data Fig. 4) · mESCs 中成像染色質圖譜的正交驗證：</strong><br>
+          將雙層 DNA seqFISH+ 測得的成像圖譜與公開的 ChIP-seq（H3K4me3, H3K27ac, H3K27me3）及 DamID（Lamin B1）數據進行染色體連續軌跡對齊，證明兩者在兆鹼基和亞兆鹼基尺度上具有高度統計學吻合性。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 5 (Extended Data Fig. 5) · 細胞株中染色質圖譜的額外技術驗證：</strong><br>
+          在 NMuMG 上皮細胞中重現雙層 DNA seqFISH+ 檢測，驗證上皮-間質轉化標誌基因周圍染色質環境的結構改變；展示光學漂白對連續成像穩定性無顯著影響。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 6 (Extended Data Fig. 6) · 組織切片中成像染色質圖譜的技術穩定性：</strong><br>
+          展示 10 μm 冷凍小腦組織切片中 200 輪雜交後組織形態的完整性保存；定量評估組織切片中各輪雜交的背景自發螢光與信噪比（SNR）。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 7 (Extended Data Fig. 7) · 小腦主要細胞類型的標誌物驗證與空間分佈：</strong><br>
+          展示 60 個小腦標誌基因（如浦肯野標誌 <i>Pcp4</i>, <i>Calb1</i>, <i>Aldoc</i>；伯格曼膠質標誌 <i>Gdf10</i>, <i>Hopx</i>；顆粒細胞標誌 <i>Gabra6</i>）的原位 mRNA 表達圖譜與單細胞聚類樹狀圖。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 8 (Extended Data Fig. 8) · 小腦各細胞類型特異性染色質圖譜的額外驗證：</strong><br>
+          提供顆粒細胞、星形膠質細胞、寡突膠質細胞中各類組蛋白修飾與亞核標記的全染色體全景圖譜；證明不同生物學重複批次間染色質圖譜的高度重現性（\(r &gt; 0.90\)）。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 9 (Extended Data Fig. 9) · 活性與抑制性染色質在神經元亞型間的細分差異：</strong><br>
+          分子層中間神經元亞型 MLI1 與 MLI2 間的細微染色質構型對比；展示主衛星序列（MajSat）焦點在各類神經元核內的幾何形狀與體積量化。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 10 (Extended Data Fig. 10) · 活性染色質標記與長基因轉錄的空間補充分析：</strong><br>
+          進一步展示 <i>Kcnd2</i>、<i>Slc4a4</i>、<i>Dpp10</i>、<i>Cntnap5b</i> 等數十個神經元長基因周圍 RNAPIISer5-P 尖銳峰的微觀結構，確認其與核斑點邊界保持物理間隔。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 11 (Extended Data Fig. 11) · H3K27me3 抑制結構域與等位基因異質性分析：</strong><br>
+          展示 <i>Ptprd</i> 與 <i>Grin2b</i> 基因座在單細胞兩條同源染色體上的非對稱 H3K27me3 結合狀態；定量統計等位基因結合率與單等位基因轉錄爆發的嚴格負相關。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 12 (Extended Data Fig. 12) · H4K20me3 關聯位點、mCH 荒漠區與基因簇的深度特徵：</strong><br>
+          全基因組 mCH 荒漠區與 H4K20me3 結合位點的重疊富集統計（超幾何分佈檢驗 \(P &lt; 10^{-50}\)）；展示 <i>Vmn</i> 鋤鼻受體基因簇與 <i>Zfp</i> 鋅指蛋白簇在浦肯野細胞內的空間凝聚現象。
+        </div>
+
+        <div class="callout-box callout-note">
+          <strong>延伸數據圖 13 (Extended Data Fig. 13) · 小腦中 3D 染色質高級結構與跨染色體樞紐補充可視化：</strong><br>
+          展示浦肯野細胞中 4 號、7 號、12 號、17 號染色體特定位點在 3D 空間形成的四重染色體接觸樞紐實例；對比伯格曼膠質細胞中相應位點緊貼核纖層的周緣分佈狀態。
+        </div>
+      </section>
+
+      <!-- Section 10: Acknowledgements & Declarations -->
+      <section id="acknowledgements">
+        <h2 class="section-heading">
+          <span>10. 致謝、作者貢獻與聲明</span>
+          <span class="section-heading-en">Acknowledgements &amp; Declarations</span>
+        </h2>
+        <div class="callout-box callout-note">
+          <strong>致謝 (Acknowledgements)：</strong><br>
+          本研究獲得美國國立衛生研究院（NIH）基金資助（計畫編號 R01HG010626、R01MH125437、RM1HG011014 及 U01MH120713 資助 L.C.；R01HG011503 與 UM1DA051410 資助 M.G.）；同時獲得加州理工學院貝克曼研究所（Beckman Institute at Caltech）及保羅·艾倫前沿探索計畫（Paul G. Allen Frontiers Group）的經費支持。Y.T. 獲得日本學術振興會（JSPS）海外特別研究員計畫與美國白血病與淋巴瘤學會（LLS）研究學者基金支持；Y.Y. 獲得霍華·休斯醫學研究所（HHMI）國際學生研究獎學金支持；J.W. 獲得美國國家科學基金會研究生研究獎學金（NSF GRFP）支持。<br><br>
+          <strong>作者貢獻 (Author contributions)：</strong><br>
+          Y.T. 與 L.C. 共同構思並設計了本項研究；Y.T. 與 Y.Y. 共同主導了兩層 DNA seqFISH+、intron seqFISH+ 與循序免疫螢光技術的實驗開發與樣品成像；Y.T. 與 J.W. 主導了生物資訊數據分析與空間計算建模；I.N.G.、J.Y.、M.P.、L.J.O.、S.S. 與 P.B. 協助完成探針庫製備、組織切片處理與驗證實驗；M.G. 參與數據討論與模型指導；Y.T. 與 L.C. 撰寫了本篇論文初稿，所有作者均參與了文稿修訂與數據審閱。<br><br>
+          <strong>利益衝突聲明 (Competing interests)：</strong><br>
+          L.C. 是 10x Genomics 的有償顧問並持有相關技術股權；加州理工學院已針對 seqFISH 及雙層 seqFISH+ 編碼技術提交專利申請；其餘作者聲明不存在任何相關利益衝突。<br><br>
+          <strong>數據與程式碼獲取 (Data and code availability)：</strong><br>
+          本研究所產生的空間多組學數據已公開存放於 Zenodo 數據庫（<a href="https://doi.org/10.5281/zenodo.7693825" target="_blank" rel="noopener">doi:10.5281/zenodo.7693825</a>）與 NCBI GEO（登錄號 GSE248631）。客製化分析程式碼與探針序列資源均已開源於 GitHub（<a href="https://github.com/CaiGroup/dna-seqfish-plus-multi-omics" target="_blank" rel="noopener">CaiGroup/dna-seqfish-plus-multi-omics</a>）。
+        </div>
+      </section>
+
+      <!-- Section 11: References -->
+      <section class="references-section" id="references">
+        <h2 class="section-heading">
+          <span>11. 參考文獻</span>
+          <span class="section-heading-en">References</span>
+        </h2>
+        <div class="reference-item"><b>1.</b> Solovei, I., Thanisch, K. & Feodorova, Y. How to rule the nucleus: divide et impera. Curr. Opin. Cell Biol. 40, 47–59 (2016).</div>
+        <div class="reference-item"><b>2.</b> Bhat, P., Honson, D. & Guttman, M. Nuclear compartmentalization as a mechanism of quantitative control of gene expression. Nat. Rev. Mol. Cell Biol. 22, 653–670 (2021).</div>
+        <div class="reference-item"><b>3.</b> Belmont, A. S. Nuclear compartments: an incomplete primer to nuclear compartments, bodies, and genome organization relative to nuclear architecture. Cold Spring Harb. Perspect. Biol. https://doi.org/10.1101/cshperspect.a041268 (2022).</div>
+        <div class="reference-item"><b>4.</b> Nguyen, H. Q. et al. 3D mapping and accelerated super-resolution imaging of the human genome using in situ sequencing. Nat. Methods 17, 822–832 (2020).</div>
+        <div class="reference-item"><b>5.</b> Su, J.-H., Zheng, P., Kinrot, S. S., Bintu, B. & Zhuang, X. Genome-scale imaging of the 3D organization and transcriptional activity of chromatin. Cell 182, 1641–1659 (2020).</div>
+        <div class="reference-item"><b>6.</b> Payne, A. C. et al. In situ genome sequencing resolves DNA sequence and structure in intact biological samples. Science 371, eaay3446 (2021).</div>
+        <div class="reference-item"><b>7.</b> Takei, Y. et al. Integrated spatial genomics reveals global architecture of single nuclei.</div>
+        <div class="reference-item"><b>8.</b> Takei, Y. et al. Single-cell nuclear architecture across cell types in the mouse brain. Science 374, 586–594 (2021).</div>
+        <div class="reference-item"><b>9.</b> Lu, T., Ang, C. E. & Zhuang, X. Spatially resolved epigenomic profiling of single cells in complex tissues. Cell 185, 4448–4464 (2022).</div>
+        <div class="reference-item"><b>10.</b> Dekker, J. et al. The 4D nucleome project. Nature 549, 219–226 (2017).</div>
+        <div class="reference-item"><b>11.</b> Kempfer, R. & Pombo, A. Methods for mapping 3D chromosome architecture. Nat. Rev. Genet. 21, 207–226 (2020).</div>
+        <div class="reference-item"><b>12.</b> Jerkovic, I. & Cavalli, G. Understanding 3D genome organization by multidisciplinary methods. Nat. Rev. Mol. Cell Biol. 22, 511–528 (2021).</div>
+        <div class="reference-item"><b>13.</b> Conte, M. et al. Polymer physics indicates chromatin folding variability across single-cells results from state degeneracy in phase separation. Nat. Commun. 11, 3289 (2020).</div>
+        <div class="reference-item"><b>14.</b> Wang, Y. et al. SPIN reveals genome-wide landscape of nuclear compartmentalization. Genome Biol. 22, 36 (2021).</div>
+        <div class="reference-item"><b>15.</b> Boninsegna, L. et al. Integrative genome modeling platform reveals essentiality of rare contact events in 3D genome organizations. Nat. Methods 19, 938–949 (2022).</div>
+        <div class="reference-item"><b>16.</b> Shah, S. et al. Dynamics and spatial genomics of the nascent transcriptome by intron seqFISH. Cell 174, 363–376 (2018).</div>
+        <div class="reference-item"><b>17.</b> Eng, C.-H. L. et al. Transcriptome-scale super-resolved imaging in tissues by RNA seqFISH+. Nature 568, 235–239 (2019).</div>
+        <div class="reference-item"><b>18.</b> Xia, C., Fan, J., Emanuel, G., Hao, J. & Zhuang, X. Spatial transcriptome profiling by MERFISH reveals subcellular RNA compartmentalization and cell cycle-dependent gene expression. Proc. Natl Acad. Sci. USA 116, 19490–19499 (2019).</div>
+        <div class="reference-item"><b>19.</b> Wang, S. et al. Spatial organization of chromatin domains and compartments in single chromosomes. Science 353, 598–602 (2016).</div>
+        <div class="reference-item"><b>20.</b> Bintu, B. et al. Super-resolution chromatin tracing reveals domains and cooperative interactions in single cells. Science 362, eaau1783 (2018).</div>
+        <div class="reference-item"><b>21.</b> Chen, L.-F. et al. Structural elements promote architectural stripe formation and facilitate ultra-long-range gene regulation at a human disease locus. Mol. Cell 83, 1446–1461 (2023).</div>
+        <div class="reference-item"><b>22.</b> Hafner, A. et al. Loop stacking organizes genome folding from TADs to chromosomes. Mol. Cell 83, 1377–1392 (2023).</div>
+        <div class="reference-item"><b>23.</b> Lieberman-Aiden, E. et al. Comprehensive mapping of long-range interactions reveals folding principles of the human genome. Science 326, 289–293 (2009).</div>
+        <div class="reference-item"><b>24.</b> Bonev, B. et al. Multiscale 3D genome rewiring during mouse neural development. Cell 171, 557–572 (2017).</div>
+        <div class="reference-item"><b>25.</b> Svensson, V. et al. Power analysis of single-cell RNA-sequencing experiments. Nat. Methods 14, 381–387 (2017).</div>
+        <div class="reference-item"><b>26.</b> Marshall, J. L. et al. HyPR-seq: single-cell quantification of chosen RNAs via hybridization and sequencing of DNA probes. Proc. Natl Acad. Sci. USA 117, 33404–33413 (2020).</div>
+        <div class="reference-item"><b>27.</b> Kouzarides, T. Chromatin modifications and their function. Cell 128, 693–705 (2007).</div>
+        <div class="reference-item"><b>28.</b> Chen, Y. & Belmont, A. S. Genome organization around nuclear speckles. Curr. Opin. Genet. Dev. 55, 91–99 (2019).</div>
+        <div class="reference-item"><b>29.</b> Pederson, T. The nucleolus. Cold Spring Harb. Perspect. Biol. 3, a000638 (2011).</div>
+        <div class="reference-item"><b>30.</b> van Steensel, B. & Belmont, A. S. Lamina-associated domains: links with chromosome architecture, heterochromatin, and gene repression. Cell 169, 780–791 (2017).</div>
+        <div class="reference-item"><b>31.</b> Skene, P. J. & Henikoff, S. An efficient targeted nuclease strategy for high-resolution mapping of DNA binding sites. eLife 6, e21856 (2017).</div>
+        <div class="reference-item"><b>32.</b> Skene, P. J., Henikoff, J. G. & Henikoff, S. Targeted in situ genome-wide profiling with high efficiency for low cell numbers. Nat. Protoc. 13, 1006–1019 (2018).</div>
+        <div class="reference-item"><b>33.</b> van Schaik, T., Vos, M., Peric-Hupkes, D., Hn Celie, P. & van Steensel, B. Cell cycle dynamics of lamina-associated DNA. EMBO Rep. 21, e50636 (2020).</div>
+        <div class="reference-item"><b>34.</b> Quinodoz, S. A. et al. RNA promotes the formation of spatial compartments in the nucleus. Cell 184, 5775–5790 (2021).</div>
+        <div class="reference-item"><b>35.</b> Johnson, D. S., Mortazavi, A., Myers, R. M. & Wold, B. Genome-wide mapping of in vivo protein–DNA interactions. Science 316, 1497–1502 (2007).</div>
+        <div class="reference-item"><b>36.</b> Kaya-Okur, H. S. et al. CUT&Tag for efficient epigenomic profiling of small samples and single cells. Nat. Commun. 10, 1930 (2019).</div>
+        <div class="reference-item"><b>37.</b> Woodworth, M. A. et al. Multiplexed single-cell profiling of chromatin states at genomic loci by expansion microscopy. Nucleic Acids Res. https://doi.org/10.1093/nar/gkab423 (2021).</div>
+        <div class="reference-item"><b>38.</b> Kozareva, V. et al. A transcriptomic atlas of mouse cerebellar cortex comprehensively defines cell types. Nature 598, 214–219 (2021).</div>
+        <div class="reference-item"><b>39.</b> Falk, M. et al. Heterochromatin drives compartmentalization of inverted and conventional nuclei. Nature 570, 395–399 (2019).</div>
+        <div class="reference-item"><b>40.</b> Linhoff, M. W., Garg, S. K. & Mandel, G. A high-resolution imaging approach to investigate chromatin architecture in complex tissues. Cell 163, 246–255 (2015).</div>
+        <div class="reference-item"><b>41.</b> Lafarga, M., Casafont, I., Bengoechea, R., Tapia, O. & Berciano, M. T. Cajal’s contribution to the knowledge of the neuronal cell nucleus. Chromosoma 118, 437–443 (2009).</div>
+        <div class="reference-item"><b>42.</b> Gil, L. et al. Perinuclear Lamin A and nucleoplasmic Lamin B2 characterize two types of hippocampal neurons through Alzheimer’s disease progression. Int. J. Mol. Sci. 21, 1841 (2020).</div>
+        <div class="reference-item"><b>43.</b> Solovei, I., Grandi, N., Knoth, R., Volk, B. & Cremer, T. Positional changes of pericentromeric heterochromatin and nucleoli in postmitotic Purkinje cells during murine cerebellum development. Cytogenet. Genome Res. 105, 302–310 (2004).</div>
+        <div class="reference-item"><b>44.</b> Zhang, L. et al. TSA-seq reveals a largely conserved genome organization relative to nuclear speckles with small position changes tightly correlated with gene expression changes. Genome Res. https://doi.org/10.1101/gr.266239.120 (2021).</div>
+        <div class="reference-item"><b>45.</b> Chen, Y. et al. Mapping 3D genome organization relative to nuclear compartments using TSA-Seq as a cytological ruler. J. Cell Biol. 217, 4025–4048 (2018).</div>
+        <div class="reference-item"><b>46.</b> Quinodoz, S. A. et al. Higher-order inter-chromosomal hubs shape 3D genome organization in the nucleus. Cell 174, 744–757 (2018).</div>
+        <div class="reference-item"><b>47.</b> Alexander, K. A. et al. p53 mediates target gene association with nuclear speckles for amplified RNA expression. Mol. Cell 81, 1666–1681 (2021).</div>
+        <div class="reference-item"><b>48.</b> Gabel, H. W. et al. Disruption of DNA-methylation-dependent long gene repression in Rett syndrome. Nature 522, 89–93 (2015).</div>
+        <div class="reference-item"><b>49.</b> Koopmans, F. et al. SynGO: an evidence-based, expert-curated knowledge base for the synapse. Neuron 103, 217–234 (2019).</div>
+        <div class="reference-item"><b>50.</b> King, I. F. et al. Topoisomerases facilitate transcription of long genes linked to autism.</div>
+        <div class="reference-item"><b>51.</b> Zhao, Y.-T. et al. Long genes linked to autism spectrum disorders harbor broad enhancer- like chromatin domains. Genome Res. 28, 933–942 (2018).</div>
+        <div class="reference-item"><b>52.</b> Walczak, A. et al. Novel higher-order epigenetic regulation of the Bdnf gene upon seizures. J. Neurosci. 33, 2507–2511 (2013).</div>
+        <div class="reference-item"><b>53.</b> Winick-Ng, W. et al. Cell-type specialization is encoded by specific chromatin topologies.</div>
+        <div class="reference-item"><b>54.</b> Leidescher, S. et al. Spatial organization of transcribed eukaryotic genes. Nat. Cell Biol. 24, 327–339 (2022).</div>
+        <div class="reference-item"><b>55.</b> Sadakata, T. et al. Impaired cerebellar development and function in mice lacking CAPS2, a protein involved in neurotrophin release. J. Neurosci. 27, 2472–2482 (2007).</div>
+        <div class="reference-item"><b>56.</b> Brueckner, L. et al. Local rewiring of genome-nuclear lamina interactions by transcription. EMBO J. 39, e103159 (2020).</div>
+        <div class="reference-item"><b>57.</b> Zhao, Z. et al. Mega-enhancer bodies organize neuronal long genes in the cerebellum. Preprint at bioRxiv https://doi.org/10.1101/2023.07.19.549737 (2023).</div>
+        <div class="reference-item"><b>58.</b> Bhat, P. et al. Genome organization around nuclear speckles drives mRNA splicing efficiency. Nature 629, 1165–1173 (2024).</div>
+        <div class="reference-item"><b>59.</b> Ahanger, S. H. et al. Distinct nuclear compartment-associated genome architecture in the developing mammalian brain. Nat. Neurosci. 24, 1235–1242 (2021).</div>
+        <div class="reference-item"><b>60.</b> von Schimmelmann, M. et al. Polycomb repressive complex 2 (PRC2) silences genes responsible for neurodegeneration. Nat. Neurosci. 19, 1321–1330 (2016).</div>
+        <div class="reference-item"><b>61.</b> O’Geen, H. et al. Genome-wide analysis of KAP1 binding suggests autoregulation of KRAB-ZNFs. PLoS Genet. 3, e89 (2007).</div>
+        <div class="reference-item"><b>62.</b> Vieux-Rochas, M., Fabre, P. J., Leleu, M., Duboule, D. & Noordermeer, D. Clustering of mammalian Hox genes with other H3K27me3 targets within an active nuclear domain. Proc. Natl Acad. Sci. USA 112, 4672–4677 (2015).</div>
+        <div class="reference-item"><b>63.</b> Galliano, E. et al. Impact of NMDA receptor overexpression on cerebellar Purkinje cell activity and motor learning. eNeuro 5, ENEURO.0270-17.2018 (2018).</div>
+        <div class="reference-item"><b>64.</b> Tomita, H. et al. The protein tyrosine phosphatase receptor delta regulates developmental neurogenesis. Cell Rep. 30, 215–228 (2020).</div>
+        <div class="reference-item"><b>65.</b> Stoyanova, E., Riad, M., Rao, A. & Heintz, N. 5-Hydroxymethylcytosine-mediated active demethylation is required for mammalian neuronal differentiation and function. eLife 10, e66973 (2021).</div>
+        <div class="reference-item"><b>66.</b> van’t Sant, L. J., White, J. J., Hoeijmakers, J. H. J., Vermeij, W. P. & Jaarsma, D. In vivo 5-ethynyluridine (EU) labelling detects reduced transcription in Purkinje cell degeneration mouse mutants, but can itself induce neurodegeneration. Acta Neuropathol. Commun. 9, 94 (2021).</div>
+        <div class="reference-item"><b>67.</b> Agredo, A. & Kasinski, A. L. Histone 4 lysine 20 tri-methylation: a key epigenetic regulator in chromatin structure and disease. Front. Genet. 14, 1243395 (2023).</div>
+        <div class="reference-item"><b>68.</b> Magklara, A. et al. An epigenetic signature for monoallelic olfactory receptor expression. Cell 145, 555–570 (2011).</div>
+        <div class="reference-item"><b>69.</b> Clowney, E. J. et al. Nuclear aggregation of olfactory receptor genes governs their monogenic expression. Cell 151, 724–737 (2012).</div>
+        <div class="reference-item"><b>70.</b> Armelin-Correa, L. M., Gutiyama, L. M., Brandt, D. Y. C. & Malnic, B. Nuclear compartmentalization of odorant receptor genes. Proc. Natl Acad. Sci. USA 111, 2782–2787 (2014).</div>
+        <div class="reference-item"><b>71.</b> Monahan, K., Horta, A. & Lomvardas, S. LHX2- and LDB1-mediated trans interactions regulate olfactory receptor choice. Nature 565, 448–453 (2019).</div>
+        <div class="reference-item"><b>72.</b> Tan, L., Xing, D., Daley, N. & Xie, X. S. Three-dimensional genome structures of single sensory neurons in mouse visual and olfactory systems. Nat. Struct. Mol. Biol. 26, 297–307 (2019).</div>
+        <div class="reference-item"><b>73.</b> Lister, R. et al. Global epigenomic reconfiguration during mammalian brain development. Science 341, 1237905 (2013).</div>
+        <div class="reference-item"><b>74.</b> Tan, L. et al. Changes in genome architecture and transcriptional dynamics progress independently of sensory experience during post-natal brain development. Cell 184, 741–758 (2021).</div>
+        <div class="reference-item"><b>75.</b> Lilue, J. et al. Sixteen diverse laboratory mouse reference genomes define strain-specific haplotypes and novel functional loci. Nat. Genet. 50, 1574–1583 (2018).</div>
+        <div class="reference-item"><b>76.</b> Lilue, J., Shivalikanjli, A., Adams, D. J. & Keane, T. M. Mouse protein coding diversity: what’s left to discover? PLoS Genet. 15, e1008446 (2019).</div>
+        <div class="reference-item"><b>77.</b> Tan, L. et al. Lifelong restructuring of 3D genome architecture in cerebellar granule cells. Science 381, 1112–1119 (2023).</div>
+        <div class="reference-item"><b>78.</b> Hewitt, S. L. et al. Association between the Igk and Igh immunoglobulin loci mediated by the 3′ Igk enhancer induces’ decontraction' of the Igh locus in pre–B cells. Nat. Immunol. 9, 396–404 (2008).</div>
+        <div class="reference-item"><b>79.</b> Arrastia, M. V. et al. Single-cell measurement of higher-order 3D genome organization with scSPRITE. Nat. Biotechnol. https://doi.org/10.1038/s41587-021-00998-1 (2022).</div>
+        <div class="reference-item"><b>80.</b> Zhu, C. et al. Joint profiling of histone modifications and transcriptome in single cells from mouse brain. Nat. Methods 18, 283–292 (2021).</div>
+        <div class="reference-item"><b>81.</b> Bartosovic, M. & Castelo-Branco, G. Multimodal chromatin profiling using nanobody- based single-cell CUT&Tag. Nat. Biotechnol. https://doi.org/10.1038/s41587-022-01535-4 (2023).</div>
+        <div class="reference-item"><b>82.</b> Baltanás, F. C. et al. Purkinje cell degeneration in pcd mice reveals large scale chromatin reorganization and gene silencing linked to defective DNA repair. J. Biol. Chem. 286, 28287–28302 (2011).</div>
+        <div class="reference-item"><b>83.</b> Chomiak, A. A. et al. Nde1 is required for heterochromatin compaction and stability in neocortical neurons. iScience 25, 104354 (2022).</div>
+        <div class="reference-item"><b>84.</b> Letsou, W. & Cai, L. Noncommutative biology: sequential regulation of complex networks. PLoS Comput. Biol. 12, e1005089 (2016).</div>
+        <div class="reference-item"><b>85.</b> Pownall, M. E. et al. Chromatin expansion microscopy reveals nanoscale organization of transcription and chromatin. Science 381, 92–100 (2023).</div>
+        <div class="reference-item"><b>86.</b> Pascual-Reguant, L. et al. Lamin B1 mapping reveals the existence of dynamic and functional euchromatin lamin B1 domains. Nat. Commun. 9, 3420 (2018).</div>
+        <div class="reference-item"><b>87.</b> van Schaik, T. et al. CTCF and cohesin promote focal detachment of DNA from the nuclear lamina. Genome Biol. 23, 185 (2022). Publisher’s note Springer Nature remains neutral with regard to jurisdictional claims in published maps and institutional affiliations. Springer Nature or its licensor (e.g. a society or other partner) holds exclusive rights to this article under a publishing agreement with the author(s) or other rightsholder(s); author self- archiving of the accepted manuscript version of this article is solely governed by the terms of such publishing agreement and applicable law. © The Author(s), under exclusive licence to Springer Nature Limited 2­02­5</div>
+
+      </section>
+
+      <!-- Footer -->
+      <footer class="article-footer">
+        <p>© 2025 Springer Nature Limited. 論文版權歸原作者與 Springer Nature 所有。</p>
+        <p>繁體中文翻譯與排版 · 閱讀輔助版面</p>
+      </footer>
+    </article>
+  </div>
+</body>
+</html>

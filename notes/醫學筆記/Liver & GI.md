@@ -1,29 +1,31 @@
 # Liver & GI
 
+## 摘要
+
 ## 內文
 ### ◼︎ Liver & Biliary
 
-[[Liver & GI/Liver enzyme|摘要]]
+[[Liver & GI/Liver enzyme]]
 
-[[Liver & GI/Acute & Chronic Liver disease|摘要]]
+[[Liver & GI/Acute & Chronic Liver disease]]
 
-[[Liver & GI/Jaundice|摘要]]
+[[Liver & GI/Jaundice]]
 
 [[Liver & GI/Ascites analysis SAAG 1.1 ⇒ portal hypertension|摘要]]
 
-[[Liver & GI/Cirrhosis|摘要]]
+[[Liver & GI/Cirrhosis]]
 
 [[Liver & GI/HCC & Cholangiocarcinoma & Hemangioma|摘要]]
 
 [[Liver & GI/PSC (Primary sclerosing cholangitis) vs PBC|摘要]]
 
-[[Liver & GI/Pancreatitis|摘要]]
+[[Liver & GI/Pancreatitis]]
 
 [[Infectious Disease/Liver abscess|摘要]]
 
 ### ◼︎ GI
 
-[[Infectious Disease/Diarrhea|摘要]]
+[[Infectious Disease/Diarrhea]]
 
 [[Liver & GI/吞嚥困難|摘要]]
 

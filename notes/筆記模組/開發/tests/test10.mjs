@@ -127,11 +127,21 @@ assert.ok((await ta.inputValue()).endsWith('[[範例/第二小點]]'), '別的�
 // 直觀編輯裡也會：換成原子
 await page.click('.ed-bar .mode-seg button[data-mode="wysiwyg"]'); await page.waitForSelector('.editor.wysiwyg');
 const body = page.locator('.wy-field').nth(1);
-await body.locator('p').last().click();   // 最後一個（空的）段落；內文結尾是卡片原子，Ctrl+End 會落在原子外面
+const caretLastP = () => page.evaluate(() => { const f = document.querySelectorAll('.wy-field')[1]; const ps = f.querySelectorAll('p:not(.wy-sp)'); const p = ps[ps.length - 1]; const r = document.createRange(); r.selectNodeContents(p); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); f.focus(); });
+await caretLastP();   // 最後一個非空段落；卡片前後的 p.wy-sp 是 0 高（R117），Playwright 點不到
 await page.keyboard.type('提到 [[待');
 await page.waitForSelector('.ac-pop .ac-item');
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => [...document.querySelectorAll('.wy-field .chip[data-md]')].some(c => c.dataset.md === '[[待辦]]'), null, { timeout: 4000 });   // R100：活的膠囊
+// R123：打的名字不是既有模組 → 最後一列「＋ 建立新模組」；沒有符合的模組時 Enter 直接建檔並插成全文卡片
+await caretLastP();
+await page.keyboard.press('End'); await page.keyboard.press('Enter'); await page.keyboard.type('[[新想法');
+await page.waitForSelector('.ac-pop .ac-item.ac-new');
+assert.equal(await page.$eval('.ac-pop .ac-item.ac-new .ac-path', e => e.textContent), '專案/新想法.md', '新模組放在目前模組底下');
+await page.keyboard.press('Enter');
+await page.waitForFunction(() => document.querySelector('.wy-field .card.wy-live[data-id="專案/新想法"]'), null, { timeout: 6000 });
+assert.equal(await page.$eval('.wy-field .card.wy-live[data-id="專案/新想法"]', c => c.dataset.mode), '3', '新模組預設全文');
+assert.ok(await page.evaluate(() => document.activeElement?.matches('.card[data-id="專案/新想法"] > .card-body.wy-field')), '游標在新模組的內文');
 await page.click('.toolbar >> text=取消');   // 放棄（dialog 自動接受）
 await page.waitForSelector('.root');
 
@@ -203,18 +213,32 @@ t = await page.evaluate(() => window.__fileText('專案/計畫/細節甲.md'));
 assert.ok(t.startsWith('# 細節甲\n'), t);
 assert.ok(t.includes('![](../圖片/b.png)'), '抽出後圖片路徑要改成相對於新位置：' + t);
 assert.ok(!t.includes('## 摘要'), '不自動產生摘要');
+assert.ok(!t.includes('\n細節甲'), 'R124：名稱＝第一行時那行只當標題、不留在內文：' + t);
 let tav = await page.$eval('.editor textarea', el => el.value);
 assert.ok(tav.includes('[[計畫/細節甲]]') && !tav.includes('細節乙'), tav);
 await page.click('.ed-bar >> text=完成');   // 存檔並回閱讀畫面（「儲存」會留在編輯器，R96）
 await page.waitForFunction(() => window.__fileText('專案/計畫.md').includes('[[計畫/細節甲]]'));
 // 併回：卡片工具列的併回鈕 → 內容回到連結處、原檔刪除
 await page.waitForSelector('.root-body .card[data-id="專案/計畫/細節甲"]');
-await page.click('.root-body .card[data-id="專案/計畫/細節甲"] .icon-btn.merge');   // confirm 自動接受
+await page.click('.root-body .card[data-id="專案/計畫/細節甲"] .icon-btn.merge');
+await page.waitForSelector('.wy-panel .inl-opt');   // R124：面板選版面，各附預覽
+assert.ok((await page.textContent('.wy-panel .inl-opt >> nth=0')).includes('**細節甲**'), '「照貼回去」的預覽');
+await page.click('.wy-panel .inl-opt >> nth=0');
 await page.waitForFunction(() => !window.__has('專案/計畫/細節甲.md'));
 plan = await page.evaluate(() => window.__fileText('專案/計畫.md'));
 assert.ok(plan.includes('**細節甲**') && plan.includes('細節乙 ![](圖片/b.png)'), '內容併回、路徑改回上層的資料夾：' + plan);
 assert.ok(!plan.includes('[[計畫/細節甲]]'), plan);
 assert.equal(await page.$('.root-body .card[data-id="專案/計畫/細節甲"]'), null, '卡片消失');
+// R124「縮成一項」：連結在清單項目裡 → 標題接在那一項、內容縮排成它的子內容
+await page.evaluate(() => { window.__set('專案/計畫/細節丙.md', { text: '# 細節丙\n\n## 摘要\n一句摘要\n\n## 內文\n- 子一\n- 子二\n', mtime: Date.now() }); });
+await page.waitForFunction(() => Store.modules.has('專案/計畫/細節丙'), null, { timeout: 8000 });
+await page.evaluate(() => { const r = window.__get('專案/計畫.md'); window.__set('專案/計畫.md', { text: r.text + '\n1. 項目\n2. [[計畫/細節丙]]\n', mtime: Date.now() }); });
+await page.waitForSelector('.root-body .card[data-id="專案/計畫/細節丙"]', { timeout: 8000 });
+await page.click('.root-body .card[data-id="專案/計畫/細節丙"] .icon-btn.merge');
+await page.waitForSelector('.wy-panel .inl-opt'); await page.click('.wy-panel .inl-opt >> nth=1');
+await page.waitForFunction(() => !window.__has('專案/計畫/細節丙.md'));
+plan = await page.evaluate(() => window.__fileText('專案/計畫.md'));
+assert.ok(plan.includes('2. 細節丙：一句摘要\n\n   - 子一\n   - 子二'), '縮成一項：標題接在第 2 項、內容縮排在底下：' + plan);
 
 /* ---------- 搬進模組＋整串搬（R63） ---------- */
 // 造一個有子模組的樹：直接在假資料夾放 專案/計畫/附錄.md，並讓 計畫 連到它

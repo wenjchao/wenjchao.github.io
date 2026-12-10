@@ -7,7 +7,7 @@
 
 [[神外 NICU & IICP (Increased intracranial pressure)/1) ICP monitoring & 降腦壓]]
 
-[[神外 NICU & IICP (Increased intracranial pressure)/2) Autoregulation：此階段的重點是要維持 cerebral blood flow|摘要]]
+[[神外 NICU & IICP (Increased intracranial pressure)/2) Autoregulation：此階段的重點是要維持 cerebral blood flow]]
 
 [[神外 NICU & IICP (Increased intracranial pressure)/3) Cerebral blood velocity monitor TCD]]
 

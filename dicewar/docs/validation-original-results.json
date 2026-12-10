@@ -1,0 +1,204 @@
+{
+  "app_version": "0.3.0",
+  "python_version": "3.9.6",
+  "games": 20,
+  "config": {
+    "controllers": [
+      "original",
+      "original",
+      "original",
+      "original",
+      "original",
+      "original"
+    ],
+    "territories": 30,
+    "seed": 300,
+    "max_turns": 2000,
+    "max_steps": 30000,
+    "map_style": "original",
+    "heuristic": {
+      "attack_threshold": 0.68,
+      "full_stack_threshold": 0.43,
+      "probability_weight": 4.0,
+      "friendly_weight": 0.15,
+      "exposure_penalty": 0.1,
+      "elimination_bonus": 0.8,
+      "full_stack_bonus": 0.25,
+      "noise": 0.2,
+      "exposure_min_dice": 3
+    }
+  },
+  "wins": [
+    3,
+    3,
+    2,
+    7,
+    3,
+    2
+  ],
+  "truncated": 0,
+  "mean_steps": 557.9,
+  "seconds": 3.162,
+  "episodes": [
+    {
+      "episode": 0,
+      "seed": 300,
+      "winner": 2,
+      "steps": 513,
+      "turns": 101,
+      "truncated": false
+    },
+    {
+      "episode": 1,
+      "seed": 301,
+      "winner": 3,
+      "steps": 372,
+      "turns": 86,
+      "truncated": false
+    },
+    {
+      "episode": 2,
+      "seed": 302,
+      "winner": 0,
+      "steps": 406,
+      "turns": 99,
+      "truncated": false
+    },
+    {
+      "episode": 3,
+      "seed": 303,
+      "winner": 0,
+      "steps": 279,
+      "turns": 51,
+      "truncated": false
+    },
+    {
+      "episode": 4,
+      "seed": 304,
+      "winner": 3,
+      "steps": 289,
+      "turns": 52,
+      "truncated": false
+    },
+    {
+      "episode": 5,
+      "seed": 305,
+      "winner": 0,
+      "steps": 341,
+      "turns": 81,
+      "truncated": false
+    },
+    {
+      "episode": 6,
+      "seed": 306,
+      "winner": 5,
+      "steps": 182,
+      "turns": 36,
+      "truncated": false
+    },
+    {
+      "episode": 7,
+      "seed": 307,
+      "winner": 3,
+      "steps": 965,
+      "turns": 200,
+      "truncated": false
+    },
+    {
+      "episode": 8,
+      "seed": 308,
+      "winner": 3,
+      "steps": 792,
+      "turns": 142,
+      "truncated": false
+    },
+    {
+      "episode": 9,
+      "seed": 309,
+      "winner": 1,
+      "steps": 588,
+      "turns": 124,
+      "truncated": false
+    },
+    {
+      "episode": 10,
+      "seed": 310,
+      "winner": 1,
+      "steps": 1005,
+      "turns": 189,
+      "truncated": false
+    },
+    {
+      "episode": 11,
+      "seed": 311,
+      "winner": 4,
+      "steps": 705,
+      "turns": 125,
+      "truncated": false
+    },
+    {
+      "episode": 12,
+      "seed": 312,
+      "winner": 4,
+      "steps": 391,
+      "turns": 88,
+      "truncated": false
+    },
+    {
+      "episode": 13,
+      "seed": 313,
+      "winner": 4,
+      "steps": 1896,
+      "turns": 418,
+      "truncated": false
+    },
+    {
+      "episode": 14,
+      "seed": 314,
+      "winner": 3,
+      "steps": 227,
+      "turns": 53,
+      "truncated": false
+    },
+    {
+      "episode": 15,
+      "seed": 315,
+      "winner": 2,
+      "steps": 580,
+      "turns": 113,
+      "truncated": false
+    },
+    {
+      "episode": 16,
+      "seed": 316,
+      "winner": 1,
+      "steps": 408,
+      "turns": 87,
+      "truncated": false
+    },
+    {
+      "episode": 17,
+      "seed": 317,
+      "winner": 3,
+      "steps": 398,
+      "turns": 94,
+      "truncated": false
+    },
+    {
+      "episode": 18,
+      "seed": 318,
+      "winner": 5,
+      "steps": 388,
+      "turns": 85,
+      "truncated": false
+    },
+    {
+      "episode": 19,
+      "seed": 319,
+      "winner": 3,
+      "steps": 433,
+      "turns": 102,
+      "truncated": false
+    }
+  ]
+}

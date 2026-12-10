@@ -649,13 +649,16 @@ const Cards = {
           if (type === 'a') label = alpha(n); else if (type === 'A') label = alpha(n).toUpperCase();
           else if (type === 'i') label = roman(n); else if (type === 'I') label = roman(n).toUpperCase();
         }
-        if (hasBox(li)) return;
+        delete li.dataset.b;   // 換過種類的項目會留著舊記號（B7）
+        if (hasBox(li)) { delete li.dataset.n; return; }
         li.dataset.n = label;   // 記號一律掛在 li 上（Safari 對 flex 容器〔卡片標題列〕的絕對定位 ::before 會算錯位置）
       });
     }
     for (const ul of container.querySelectorAll('ul')) {
       for (const li of ul.children) {
-        if (li.tagName !== 'LI' || hasBox(li)) continue;
+        if (li.tagName !== 'LI') continue;
+        delete li.dataset.n;
+        if (hasBox(li)) { delete li.dataset.b; continue; }
         li.dataset.b = '1';
       }
     }
@@ -1041,7 +1044,7 @@ const Refactor = {
   },
   /* 併回（R47、D42）：卡片的模組內容搬回上層檔案裡連結的位置，原檔刪除。
      格式：**標題**（＋一行摘要接在冒號後；多行摘要另起段）＋內文；相對路徑改寫到上層的資料夾。 */
-  async inline(parentId, refIndex, mod) {
+  async inline(parentId, refIndex, mod, layout = 'flat') {
     if (LinkWriter.pending.size) { clearTimeout(LinkWriter.timer); await LinkWriter.flush(); }
     const parent = Store.modules.get(parentId);
     if (!parent) throw new Error('找不到上層模組');
@@ -1049,15 +1052,26 @@ const Refactor = {
     const links = Refs.cards(parent.raw), link = links[refIndex];
     const parentDir = Util.dirname(parent.path), childDir = Util.dirname(mod.path);
     if (!link || Store.resolve(link.target, parentDir) !== mod) throw new Error('檔案內容已經改變，這個連結對不上，請重新整理再試');
-    const s = (mod.summary || '').trim(), b = (mod.body || '').trim();
-    const head = '**' + mod.title + '**' + (s && !s.includes('\n') ? '：' + s : '');
-    const pieces = [head]; if (s && s.includes('\n')) pieces.push(s); if (b) pieces.push(b);
-    let inlined = pieces.join('\n\n');
-    if (childDir !== parentDir) inlined = this.relocate(inlined, childDir, parentDir);
+    const inlined = this.inlineText(parent, refIndex, link, mod, layout);
     const out = LinkWriter.replaceWith(parent.raw, refIndex, link.raw, inlined);
     const r = await App.source.save(parent.path, out);
     const np = Parse.module(out, parent.path); np.mtime = (r && r.mtime) || Date.now(); Store.upsert(np);
     await this.remove(mod);
+  },
+  /* 併回後放進上層的文字（R124，兩種版面）：flat＝**標題**（：一行摘要）＋內文照貼；
+     item＝標題當一個清單項目、原內容整個縮排在它底下——連結本來就在清單項目裡就用那一項（LinkWriter 會把後續行縮到項目內容位置），否則新開一個「- 」 */
+  inlineText(parent, refIndex, link, mod, layout = 'flat') {
+    const parentDir = Util.dirname(parent.path), childDir = Util.dirname(mod.path);
+    const s = (mod.summary || '').trim(), b = (mod.body || '').trim();
+    const tail = s && !s.includes('\n') ? '：' + s : '', rest = []; if (s && s.includes('\n')) rest.push(s); if (b) rest.push(b);
+    let inlined;
+    if (layout === 'item') {
+      const { p } = LinkWriter.locate(parent.raw, refIndex, link.raw);
+      const inList = /^(\s*)([-*+]|\d+[.)])\s+$/.test(parent.raw.slice(parent.raw.lastIndexOf('\n', p.start - 1) + 1, p.start));
+      const indent = t => t.split('\n').map(l => l.trim() ? '  ' + l : '').join('\n');
+      inlined = inList ? [mod.title + tail, ...rest].join('\n\n') : ['- ' + mod.title + tail, ...rest.map(indent)].join('\n\n');
+    } else inlined = ['**' + mod.title + '**' + tail, ...rest].join('\n\n');
+    return childDir !== parentDir ? this.relocate(inlined, childDir, parentDir) : inlined;
   },
   async rename(mod, newId, { retitle = false } = {}) {
     newId = this.normalizeId(newId); if (!newId) throw new Error('名稱不合法');
@@ -1134,8 +1148,10 @@ const Autocomplete = {
     const hit = q ? all.filter(m => (m.title + ' ' + m.path).toLowerCase().includes(q)) : all;
     return hit.sort((a, b) => { const ta = a.title.toLowerCase().startsWith(q) || Util.basename(a.id).toLowerCase().startsWith(q), tb = b.title.toLowerCase().startsWith(q) || Util.basename(b.id).toLowerCase().startsWith(q); return (tb - ta) || Util.collator.compare(a.path, b.path); }).slice(0, 8);
   },
-  open(rect, query, excludeId, onPick) {
+  open(rect, query, excludeId, onPick, create) {
     this.excludeId = excludeId; this.onPick = onPick; this.items = this.matches(query); this.idx = 0;
+    const t = (query || '').trim();   // R123：打的是新名字 → 最後加一列「＋ 建立新模組」；沒有符合的模組時它是唯一一列，Enter 直接建
+    if (create && t && App.canEdit() && !App.existingModule(t, create.basePath, create.owner)) { const id = App.newModuleId(t, create.owner); if (!App.badModuleId(id)) this.items.push({ create: true, id, title: '＋ 建立新模組「' + Util.basename(id) + '」', path: id + '.md' }); }
     if (!this.items.length) { this.close(); return; }
     if (!this.pop) { this.pop = h('div', { class: 'ac-pop', role: 'listbox' }); document.body.append(this.pop); }
     this.render();
@@ -1146,8 +1162,8 @@ const Autocomplete = {
   },
   render() {
     this.pop.innerHTML = '';
-    this.items.forEach((m, i) => this.pop.append(h('div', { class: 'ac-item' + (i === this.idx ? ' on' : ''), role: 'option', onmousedown: e => { e.preventDefault(); this.idx = i; this.pick(); } },
-      h('span', { class: 'ac-title', html: Util.titleHtml(m.title) }), h('span', { class: 'ac-path' }, m.path))));
+    this.items.forEach((m, i) => this.pop.append(h('div', { class: 'ac-item' + (i === this.idx ? ' on' : '') + (m.create ? ' ac-new' : ''), role: 'option', onmousedown: e => { e.preventDefault(); this.idx = i; this.pick(); } },
+      m.create ? h('span', { class: 'ac-title' }, m.title) : h('span', { class: 'ac-title', html: Util.titleHtml(m.title) }), h('span', { class: 'ac-path' }, m.path))));
   },
   move(d) { if (!this.visible) return; this.idx = (this.idx + d + this.items.length) % this.items.length; this.render(); },
   pick() { if (!this.visible) return; const m = this.items[this.idx], fn = this.onPick; this.close(); if (m && fn) fn(m); },
@@ -1859,30 +1875,125 @@ const Wysi = {
   },
   /* 項目開頭按 Backspace（R96）：巢狀項目退回上一層（後面的同層項目變成它的子項目）；頂層項目變成段落、清單在這裡斷開。
      兩種巢狀結構都處理：marked 的 <li>a<ul><li>b</li></ul></li>、瀏覽器縮排出來的 <ul><li>a</li><ul><li>b</li></ul></ul> */
-  outdentItem(field, li) {
+  /* 選取範圍碰到的清單項目（R126）：兩端各找所在的 <li>，層級不同就往上爬到同一個清單裡，回傳 { list, items }（同一清單裡連續的幾項）；不在清單裡回傳 null */
+  selectedItems(field) {
+    const sel = window.getSelection(); if (!sel || !sel.rangeCount) return null;
+    const r = sel.getRangeAt(0);
+    const liOf = n => { if (n.nodeType === 3) n = n.parentNode; const li = n.closest && n.closest('li'); return li && field.contains(li) ? li : null; };
+    const up = li => { const p = li.parentElement && li.parentElement.parentElement; return p && p.tagName === 'LI' && field.contains(p) ? p : null; };
+    const depth = li => { let d = 0; for (let n = li; n && n !== field; n = n.parentNode) if (n.tagName === 'LI') d++; return d; };
+    let a = liOf(r.startContainer), b = liOf(r.endContainer); if (!a) return null; if (!b) b = a;
+    while (a !== b && a.parentElement !== b.parentElement) { const u = depth(a) >= depth(b) ? up(a) : up(b); if (!u) return null; if (depth(a) >= depth(b)) a = u; else b = u; }
+    const list = a.parentElement; if (!/^(UL|OL)$/.test(list.tagName)) return null;
+    const kids = [...list.children].filter(n => n.tagName === 'LI');
+    let i = kids.indexOf(a), j = kids.indexOf(b); if (i < 0 || j < 0) return null; if (i > j) [i, j] = [j, i];
+    return { list, items: kids.slice(i, j + 1) };
+  },
+  selSave() { const s = window.getSelection(); if (!s || !s.rangeCount) return null; const r = s.getRangeAt(0); return [r.startContainer, r.startOffset, r.endContainer, r.endOffset]; },
+  selRestore(v) { if (!v) return; try { const r = document.createRange(); r.setStart(v[0], v[1]); r.setEnd(v[2], v[3]); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) { /* 節點已不在畫面上就算了 */ } },
+  /* 清單種類切換（R126）：游標或選取所在的那幾項改成編號／項目符號，子清單原封不動——瀏覽器的 insertOrderedList 碰到巢狀清單會把它拆散（Chromium 留下空項目、Safari 把子項目攤平成同層）。
+     不在清單裡：交給瀏覽器把段落變成新清單；同種類再按一次＝退出清單（和瀏覽器的 toggle 一樣：巢狀的往外一層、頂層的變段落）；重新編號是另一顆鈕（renumberList） */
+  setListType(field, tag) {
+    const hit = this.selectedItems(field);
+    if (!hit) return this.listifyBlocks(field, tag);
+    const { list, items } = hit;
+    if (list.tagName === tag) return this.outdentItems(field);
+    const sel = this.selSave();
+    const kids = [...list.children].filter(n => n.tagName === 'LI'), i = kids.indexOf(items[0]), j = kids.indexOf(items[items.length - 1]);
+    const nl = document.createElement(tag); nl.append(...items);
+    if (i === 0 && j === kids.length - 1) list.replaceWith(nl);   // 整個清單換種類
+    else {   // 只換其中幾項：原清單切成前／中／後，後段的編號接著數
+      const after = kids.slice(j + 1); list.after(nl);
+      if (after.length) { const tail = document.createElement(list.tagName); tail.append(...after); nl.after(tail); if (list.tagName === 'OL') tail.setAttribute('start', String((parseInt(list.getAttribute('start') || '1', 10) || 1) + j + 1)); }
+      if (!list.children.length) list.remove();
+    }
+    this.mergeAdjacentLists(nl);   // 換回來的那幾項要接回前後同種類的清單，編號才會接著數
+    this.selRestore(sel); if (field._ctx) Cards.numberListCards(field); return true;
+  },
+  /* 重新編號（R126）：游標或選取所在的編號清單從 1 重新數——拿掉 start／reversed、重畫記號；不在編號清單裡回傳 false（呼叫端提示） */
+  renumberList(field) {
+    const hit = this.selectedItems(field); const list = hit && hit.list;
+    if (!list || list.tagName !== 'OL') return false;
+    list.removeAttribute('start'); list.removeAttribute('reversed');
+    if (field._ctx) Cards.numberListCards(field);
+    return true;
+  },
+  /* 不在清單裡的段落放進清單（B5）：選取蓋到的頂層區塊各自變一個 <li>，不靠 execCommand——瀏覽器會把前後的清單一起併進來、還保留後段的 start，變成 3、4、5 */
+  listifyBlocks(field, tag) {
+    const sel = window.getSelection(); if (!sel || !sel.rangeCount) return false;
+    const r = sel.getRangeAt(0), top = n => { while (n && n.parentNode !== field) n = n.parentNode; return n; };
+    const s = top(r.startContainer), e = top(r.endContainer); if (!s || !e) return false;
+    const blocks = []; for (let n = s; n; n = n.nextSibling) { if ((n.nodeType === 1 && !/^(UL|OL|HR|TABLE|PRE|SECTION|DIV)$/.test(n.tagName)) || (n.nodeType === 3 && n.nodeValue.trim())) blocks.push(n); if (n === e) break; }
+    if (!blocks.length) return false;
+    const saved = this.selSave();
+    const list = document.createElement(tag); blocks[0].before(list);
+    for (const b of blocks) { const li = document.createElement('li'); if (b.nodeType === 1 && b.tagName === 'P') { li.append(...b.childNodes); b.remove(); } else li.append(b); if (!li.firstChild) li.append(document.createElement('br')); list.append(li); }
+    this.mergeAdjacentLists(list);
+    this.selRestore(saved); if (field._ctx) Cards.numberListCards(field); return true;
+  },
+  /* 前後緊鄰的同種類清單併成一個（R126）：Markdown 存檔重讀本來就會把它們當同一個清單，畫面上要一樣；後段的 start 也就不需要了 */
+  mergeAdjacentLists(el) {
+    const isList = n => n && n.nodeType === 1 && /^(UL|OL)$/.test(n.tagName);
+    const skipWs = (n, dir) => { while (n && n.nodeType === 3 && !n.nodeValue.trim()) n = n[dir]; return n; };
+    const prev = skipWs(el.previousSibling, 'previousSibling');
+    if (isList(prev) && prev.tagName === el.tagName) { prev.append(...el.childNodes); el.remove(); el = prev; }
+    const next = skipWs(el.nextSibling, 'nextSibling');
+    if (isList(next) && next.tagName === el.tagName) { el.append(...next.childNodes); next.remove(); }
+    return el;
+  },
+  /* Tab／Shift+Tab（R126）：選到的那幾項一起進一層（掛到上一項底下，沒有子清單就開一個同種類的）／退一層；第一項沒有上一項就不能進 */
+  indentItems(field) {
+    const hit = this.selectedItems(field); if (!hit) return false;
+    const { list, items } = hit; let prev = items[0].previousElementSibling;
+    if (!prev || prev.tagName !== 'LI') {   // 換過種類的項目是自己那個清單的第一項：看前面緊鄰的清單，用它的最後一項當上一項（B6）
+      let pl = list.previousSibling; while (pl && pl.nodeType === 3 && !pl.nodeValue.trim()) pl = pl.previousSibling;
+      prev = pl && pl.nodeType === 1 && /^(UL|OL)$/.test(pl.tagName) ? [...pl.children].filter(n => n.tagName === 'LI').pop() : null;
+      if (!prev) return false;
+    }
+    const sel = this.selSave();
+    let sub = [...prev.children].reverse().find(n => /^(UL|OL)$/.test(n.tagName));
+    if (!sub || sub.tagName !== list.tagName) { sub = document.createElement(list.tagName); prev.append(sub); }   // 保持自己的種類：編號項進層後還是編號
+    sub.append(...items);
+    if (!list.querySelector(':scope > li')) list.remove();   // 搬空了就拿掉，前後同種類的清單再併起來
+    this.mergeAdjacentLists(prev.parentElement);
+    this.selRestore(sel); if (field._ctx) Cards.numberListCards(field); return true;
+  },
+  outdentItems(field) {
+    const hit = this.selectedItems(field); if (!hit) return false;
+    const sel = this.selSave();
+    for (const li of [...hit.items].reverse()) this.outdentItem(field, li);   // 從最後一項開始退，順序才會保持
+    for (const li of hit.items) if (li.parentElement && /^(UL|OL)$/.test(li.parentElement.tagName)) this.mergeAdjacentLists(li.parentElement);
+    this.selRestore(sel); if (field._ctx) Cards.numberListCards(field); return true;
+  },
+  outdentItem(field, li, { skipSelf = false } = {}) {
     const list = li.parentElement; if (!list || !/^(UL|OL)$/.test(list.tagName)) return;
     const sel = window.getSelection(); const an = sel && sel.rangeCount ? sel.anchorNode : null, ao = an ? sel.anchorOffset : 0;
-    const after = []; for (let n = li.nextSibling; n; n = n.nextSibling) after.push(n);
+    const after = []; for (let n = li.nextSibling; n; n = n.nextSibling) if (n.nodeType === 1) after.push(n);   // 只收元素：<li> 之間的換行文字不算，否則最後一項也會長出空的尾段清單（B4）
     const outer = list.parentElement, isList = n => n && n.nodeType === 1 && /^(UL|OL)$/.test(n.tagName);
+    const BLOCK = /^(P|H[1-6]|BLOCKQUOTE|PRE|TABLE|DIV|FIGURE)$/;
     let target = li;
     if (isList(outer) || (outer && outer.tagName === 'LI')) {
       (isList(outer) ? list : outer).after(li);
       if (after.length) { const nl = document.createElement(list.tagName); nl.append(...after); li.append(nl); }
       if (!list.children.length) list.remove();
     } else {
-      const p = document.createElement('p'); target = p;
-      while (li.firstChild && !isList(li.firstChild)) p.append(li.firstChild);
+      // 項目內容變回段落：鬆散清單的 <li><p> 本身已是區塊，直接搬出來；只有行內內容才包一個新的 <p>（B3：以前會包成 <p><p>）
+      const head = []; while (li.firstChild && !isList(li.firstChild)) head.push(li.removeChild(li.firstChild));
+      const blocks = head.filter(n => n.nodeType === 1 && BLOCK.test(n.tagName));
+      let out;
+      if (blocks.length && head.every(n => (n.nodeType === 1 && BLOCK.test(n.tagName)) || (n.nodeType === 3 && !n.nodeValue.trim()))) { out = blocks; target = blocks[0]; }
+      else { const p = document.createElement('p'); p.append(...head); if (!p.firstChild) p.append(document.createElement('br')); out = [p]; target = p; }
       const rest = [...li.childNodes];   // 自己底下的子清單接在段落後面
       if (after.length && isList(after[0])) rest.push(after.shift());
       const idx = [...list.children].indexOf(li);
-      list.after(p); let last = p; for (const r of rest) { last.after(r); last = r; }
+      let last = list; for (const r of [...out, ...rest]) { last.after(r); last = r; }
       if (after.length) {
         const nl = document.createElement(list.tagName); nl.append(...after);
-        if (list.tagName === 'OL') nl.setAttribute('start', String((parseInt(list.getAttribute('start') || '1', 10) || 1) + idx + 1));
+        if (list.tagName === 'OL') nl.setAttribute('start', String((parseInt(list.getAttribute('start') || '1', 10) || 1) + idx + (skipSelf ? 0 : 1)));   // 空項目跳出時它不算一個號碼（B9）
         last.after(nl);
+        this.mergeAdjacentLists(nl);   // 尾段緊接著退出項目的子清單（同種類）時併成一個：Markdown 重讀本來就會併，畫面要一致（B1）
       }
       li.remove(); if (!list.children.length) list.remove();
-      if (!p.firstChild) p.append(document.createElement('br'));
     }
     if (an && an.isConnected && field.contains(an)) { try { sel.collapse(an, ao); return; } catch {} }
     sel.collapse(target, 0);
@@ -1939,7 +2050,7 @@ const Wysi = {
     const cb = li.querySelector(cbSel);
     if (!clean(li.textContent) && !li.querySelector('img, .wy-atom, .wy-live') && ![...li.children].some(isList)) {   // 空項目：退一層／跳出
       if (cb) cb.remove();
-      this.outdentItem(field, li); return true;
+      this.outdentItem(field, li, { skipSelf: true }); return true;
     }
     const r0 = sel.getRangeAt(0);
     let n = r0.startContainer; if (n.nodeType === 3) n = n.parentNode;
@@ -2324,13 +2435,17 @@ const Editor = {
     if (!md.trim()) return App.toast('選取的內容是空的', true);
     const plain = t => t.replace(/[*_`~\[\]!|]/g, '').trim();
     const one = this.singleItem(md);   // 只有一個頂層項目：{ head（記號後那行）, body（子項目退回左邊） }
-    const firstLine = (one ? plain(one.head) : plain((md.split('\n').find(l => l.trim()) || '')
-      .replace(/^[\s>]*(?:[-*+]|\d+[.)])?\s*(?:\[[ xX]\]\s*)?#{0,6}\s*/, ''))).slice(0, 40) || '新模組';
+    const lines = md.split('\n'), fi = lines.findIndex(l => l.trim());
+    const fullFirst = one ? plain(one.head) : plain((lines[fi] || '').replace(/^[\s>]*(?:[-*+]|\d+[.)])?\s*(?:\[[ xX]\]\s*)?#{0,6}\s*/, ''));
+    const firstLine = fullFirst.slice(0, 40) || '新模組';
     const name = prompt('新模組的名稱（會放在 ' + owner.id + '/ 底下）：', firstLine);
     if (name == null) return;
     try {
       const nm = name.trim() || firstLine;
-      const r = await Refactor.extract(owner, one && nm === one.head.trim() ? one.body : md, nm);   // 名稱就是項目那行：那行變標題、不重複；否則整項照搬
+      // 名稱就是第一行（項目那行／第一段的第一行／標題行）：那行變標題、不再留在內文；名稱改了就整段照搬，不丟字（R124）
+      const renumber = t => { let n = 0; return t.split('\n').map(l => /^\d+[.)] /.test(l) ? l.replace(/^\d+/, String(++n)) : l).join('\n'); };   // 頂層編號項從 1 重排（第一項被拿去當標題後剩下的會從 2 開始）
+      const body = one ? ((nm === one.head.trim() || nm === plain(one.head)) ? one.body : md) : (nm === fullFirst && fi >= 0 ? renumber(lines.slice(fi + 1).join('\n').replace(/^\n+/, '')) : md);   // 項目含粗體／核取方塊時 head 帶標記，也要比得上（B8）
+      const r = await Refactor.extract(owner, body, nm);
       replace(r.link);
       if (useTa) { this.dirty = this.ta.value !== this.mod.raw; this.saveDrafts(); this.scheduleAutosave(); }
       App.toast('已建立 ' + r.id + '，記得儲存這一篇');
@@ -2809,12 +2924,20 @@ const App = {
     if (others.length) msg += `\n\n注意：另有 ${others.length} 個模組連到它，併回後那些連結會變成「找不到」。`;
     if (kids) msg += `\n它底下的子模組會留在原資料夾，內容裡連到它們的連結會改寫、仍然可用。`;
     if (metaKeys.length) msg += `\n它的 frontmatter（${metaKeys.join('、')}）不會保留。`;
-    if (!confirm(msg)) return;
-    try {
-      await Refactor.inline(parentId, ref.index, mod);
-      this.toast('已併回 ' + parent.path + '，並刪除 ' + mod.path);
-      this.refresh();
-    } catch (e) { console.warn(e); this.toast('併回失敗：' + (e.message || e), true); }
+    const link = Refs.cards(parent.raw)[ref.index];
+    const preview = layout => { try { return Refactor.inlineText(parent, ref.index, link, mod, layout); } catch (e) { return '（' + (e.message || e) + '）'; } };
+    const go = async layout => {
+      this.closePanel();
+      try { await Refactor.inline(parentId, ref.index, mod, layout); this.toast('已併回 ' + parent.path + '，並刪除 ' + mod.path); this.refresh(); }
+      catch (e) { console.warn(e); this.toast('併回失敗：' + (e.message || e), true); }
+    };
+    const opt = (layout, title, desc) => h('button', { type: 'button', class: 'wy-result inl-opt', onclick: () => go(layout) }, h('span', { class: 'wy-rt' }, title), h('span', { class: 'note' }, desc), h('pre', { class: 'inl-prev' }, preview(layout)));
+    this.showPanel('併回「' + mod.title + '」', [
+      h('p', { class: 'note', style: 'white-space:pre-line;margin:0 0 8px' }, msg),
+      h('div', { class: 'wy-results inl-opts' },
+        opt('flat', '照貼回去：**' + mod.title + '**＋內容', '標題變粗體一行，摘要與內文照原樣接在後面'),
+        opt('item', '縮成一項：• ' + mod.title + '，內容縮排在底下', '標題當清單項目，原內容整個往右一層變成它的子內容'))],
+      [{ label: '取消', fn: () => this.closePanel() }], { top: true });
   },
   renamePanel(mod) {
     this.closePanel();
@@ -2997,16 +3120,21 @@ const App = {
     ta.addEventListener('drop', e => { const files = e.dataTransfer && e.dataTransfer.files; if (files && files.length) { e.preventDefault(); e.stopPropagation(); document.body.classList.remove('dragging'); this.handleEditorFiles(files, ta, mod); } });
     return ta;
   },
-  /* 連結自動完成（R35）——文字框：游標前是 [[… 就列出模組，選了補成 [[目標]] */
+  /* 連結自動完成（R35）——文字框：游標前是 [[… 就列出模組，選了補成 [[目標]]；打的是新名字就多一列「＋ 建立新模組」（R123） */
   textareaAutocomplete(ta, mod) {
     const q = Autocomplete.query(ta.value.slice(0, ta.selectionStart));
     if (q == null) { Autocomplete.close(); return; }
     const basePath = Util.dirname(mod.path);
-    Autocomplete.open(Autocomplete.caretRect(ta), q, mod.id, m => {
+    Autocomplete.open(Autocomplete.caretRect(ta), q, mod.id, async m => {
       const end = ta.selectionStart, start = end - q.length;
-      ta.setRangeText(Store.linkTarget(m.id, basePath) + ']]', start, end, 'end');
+      let tail = ']]';
+      if (m.create) {   // R123：先建檔再補連結；新模組是空的，預設全文
+        try { m = await this.saveNewModule(m.id); } catch (e) { return this.toast('建立失敗：' + (e.message || e), true); }
+        this.toast('已建立 ' + m.path); tail = '|全文]]';
+      }
+      ta.setRangeText(Store.linkTarget(m.id, basePath) + tail, start, end, 'end');
       ta.focus(); ta.dispatchEvent(new Event('input'));
-    });
+    }, { owner: mod, basePath });
   },
   /* 直觀編輯：游標所在文字節點的前面是 [[… 就列出模組，選了換成活的卡片／膠囊（該行沒別的字 → 卡片，否則膠囊） */
   fieldAutocomplete(f, mod) {
@@ -3015,16 +3143,24 @@ const App = {
     const q = Autocomplete.query(n.nodeValue.slice(0, sel.anchorOffset));
     if (q == null) { Autocomplete.close(); return; }
     let rect = sel.getRangeAt(0).getBoundingClientRect(); if (!rect.width && !rect.height) rect = n.parentElement.getBoundingClientRect();
-    const basePath = Util.dirname(mod.path), off = sel.anchorOffset;
-    Autocomplete.open(rect, q, mod.id, m => {
+    const basePath = Util.dirname(mod.path), off = sel.anchorOffset, owner = f._owner || mod;
+    Autocomplete.open(rect, q, mod.id, async m => {
       f.focus();
       const r = document.createRange(); r.setStart(n, off - q.length - 2); r.setEnd(n, off); r.deleteContents();
       const s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(r);
+      let created = null;
+      if (m.create) {   // R123：先建檔（游標位置先記下來），失敗就把打到一半的 [[ 字還回去
+        const saved = this.saveRange(f);
+        try { created = await this.saveNewModule(m.id); } catch (e) { this.restoreRange(f, saved); Wysi.insertNode(document.createTextNode('[[' + q)); return this.toast('建立失敗：' + (e.message || e), true); }
+        this.restoreRange(f, saved); m = created;
+      }
       const target = Store.linkTarget(m.id, basePath), blk = Wysi.currentBlock(f);
-      if (blk && !blk.textContent.trim() && !blk.querySelector('img, .wy-atom, .wy-live')) Wysi.insertBlockNode(f, this.linkNode(f, `[[${target}|摘要]]`, true));
+      let node = null;
+      if (blk && !blk.textContent.trim() && !blk.querySelector('img, .wy-atom, .wy-live')) { node = this.linkNode(f, `[[${target}|${created ? '全文' : '摘要'}]]`, true); Wysi.insertBlockNode(f, node); }
       else { Wysi.insertNode(this.linkNode(f, `[[${target}]]`, false)); Wysi.insertNode(document.createTextNode(' ')); }
       Wysi.tidy(f); Editor.touch('op', f);
-    });
+      if (created) { this.toast('已建立 ' + created.path); const body = node && node.querySelector(':scope > .card-body.wy-field'); if (body) Wysi.placeCaretAtEnd(body); }   // 游標進新模組的內文，接著打字
+    }, { owner, basePath });
   },
   renderPreview() {
     if (!Editor.open || !Editor.preview || !Editor.ta) return;
@@ -3118,20 +3254,21 @@ const App = {
         if (!own(e) || Util.ime(e)) return;   // 輸入法按 Enter 確認選字：不產生下一項、不跳出清單
         if (Autocomplete.key(e)) return;
         if (History.key(e)) return;   // ⌘Z 復原、⌘⇧Z／Ctrl+Y 取消復原（R97）
+        const renum = () => { if (f._ctx) Cards.numberListCards(f); dirty(); };   // 自己改 DOM 的路徑沒有 input 事件，記號要在這裡重畫（B2）
         if (e.key === 'Backspace' && !e.metaKey && !e.ctrlKey && !e.altKey) {   // 項目開頭按 Backspace＝退一層／變回段落（R96）
           const li = Wysi.inList(f);
-          if (li && Wysi.caretAtStart(li)) { e.preventDefault(); Wysi.outdentItem(f, li); dirty(); return; }
+          if (li && Wysi.caretAtStart(li)) { e.preventDefault(); Wysi.outdentItem(f, li); renum(); return; }
         }
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); if (Wysi.ctrlEnter(f)) dirty(); return; }   // 照 Notion（R98）
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); if (Wysi.ctrlEnter(f)) renum(); return; }   // 照 Notion（R98）
         if (e.key === 'Enter' && !e.shiftKey) {   // 表格格子裡按 Enter＝<br> 換行（R83：Markdown 表格一列一行，真換行會變成新的一列）
           const sel = window.getSelection();
           const n = sel && sel.anchorNode;
           const cell = n && (n.nodeType === 1 ? n : n.parentElement) && (n.nodeType === 1 ? n : n.parentElement).closest('td, th');
           if (cell && f.contains(cell)) { e.preventDefault(); document.execCommand('insertLineBreak'); dirty(); return; }
           const li = Wysi.inList(f);   // 清單項目：一律自己產生下一項（R99）
-          if (li && sel.isCollapsed) { e.preventDefault(); if (Wysi.enterInList(f, li)) dirty(); return; }
+          if (li && sel.isCollapsed) { e.preventDefault(); if (Wysi.enterInList(f, li)) renum(); return; }
         }
-        if (e.key === 'Tab') { e.preventDefault(); if (Wysi.inList(f)) Wysi.exec(e.shiftKey ? 'outdent' : 'indent'); dirty(); }
+        if (e.key === 'Tab') { e.preventDefault(); if (Wysi.inList(f) && (e.shiftKey ? Wysi.outdentItems(f) : Wysi.indentItems(f))) dirty(); }   // R126：自己搬項目，選多項也一起動
       });
       f.addEventListener('paste', e => {
         if (!own(e)) return;
@@ -3167,8 +3304,9 @@ const App = {
       btn('S', '刪除線', () => Wysi.exec('strikeThrough'), 's'),
       btn('螢光', '螢光標記', f => Wysi.toggleTag(f, 'mark')),
       sep(), headingSel, sep(),
-      btn('• 清單', '項目清單', () => Wysi.exec('insertUnorderedList')),
-      btn('1. 清單', '編號清單', () => Wysi.exec('insertOrderedList')),
+      btn('• 項目符號', '項目符號清單', f => Wysi.setListType(f, 'UL')),
+      btn('1. 項目編號', '編號清單', f => Wysi.setListType(f, 'OL')),
+      btn('重新編號', '編號清單從 1 重新數', f => { if (!Wysi.renumberList(f)) this.toast('游標要在編號清單裡', true); }),
       btn('☑ 核取', '核取清單', f => { let li = Wysi.inList(f); if (!li) { Wysi.exec('insertUnorderedList'); li = Wysi.inList(f); } if (!li) return; const cb = li.querySelector(':scope > input[type="checkbox"]'); if (cb) { cb.remove(); } else li.prepend(h('input', { type: 'checkbox', contenteditable: 'false' }), ' '); }),
       btn('❝ 引言', '引言', f => { const b = Wysi.currentBlock(f); Wysi.exec('formatBlock', b && b.closest('blockquote') ? 'p' : 'blockquote'); }),
       btn('‹›', '程式碼：選字變行內程式碼，沒選字變程式碼區塊', f => { const sel = window.getSelection(); if (sel && !sel.isCollapsed) Wysi.toggleTag(f, 'code'); else { const b = Wysi.currentBlock(f); Wysi.exec('formatBlock', b && b.tagName === 'PRE' ? 'p' : 'pre'); } }),
@@ -3240,9 +3378,7 @@ const App = {
     /* 打的字是已有的模組（點清單、或剛好是它的路徑／這一層的子模組）→ 連過去；否則＝新名字，建在目前模組底下（R107）。
        含 / 的名字照打的路徑從根目錄放 */
     const target = () => (picked || q.value).trim();
-    const existing = t => { const id = Util.pathToId(t); return (id && (Store.modules.get(id) || Store.modules.get(Util.join(basePath, id)) || (owner && Store.modules.get(owner.id + '/' + id)))) || null; };
-    const newId = t => { const n = Util.norm(t).replace(/\.md$/i, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''); return n.includes('/') || !owner ? n : owner.id + '/' + n; };
-    const badId = id => !id || /[|\[\]#]/.test(id) || id.split('/').some(seg => !seg.trim() || seg.startsWith('.'));
+    const existing = t => this.existingModule(t, basePath, owner), newId = t => this.newModuleId(t, owner), badId = id => this.badModuleId(id);
     const okLabel = isNew => (isNew ? '建立並' : '') + (atom ? '更新' : '插入');
     const renderList = () => {
       const s = q.value.trim().toLowerCase(); list.innerHTML = '';
@@ -3250,6 +3386,8 @@ const App = {
       if (isNew) {
         const id = newId(t), bad = badId(id);
         list.append(h('button', { type: 'button', class: 'wy-result wy-new', disabled: bad, onclick: () => submit() }, h('span', { class: 'wy-rt' }, bad ? '名稱不能空白、不能含 | [ ] #' : '＋ 建立新模組「' + Util.basename(id) + '」'), h('span', { class: 'wy-rp' }, id + '.md')));
+      } else if (!t && !atom && App.canEdit()) {   // R123：面板一打開就看得到「能建新的」，不必靠灰字提示
+        list.append(h('div', { class: 'wy-result wy-new wy-hint' }, h('span', { class: 'wy-rt' }, '＋ 建立新模組：在上面打一個新名字'), h('span', { class: 'wy-rp' }, newId('新名字') + '.md')));
       }
       const mods = Store.list().filter(m => m.id !== selfId && (!s || (m.title + ' ' + m.path).toLowerCase().includes(s))).slice(0, 40);
       if (!mods.length && !isNew) { list.append(h('div', { class: 'note', style: 'padding:6px 8px' }, s ? '沒有符合的模組；按「' + okLabel(false) + '」會連到這個名稱（檔案還不存在時顯示為壞連結）' : '沒有模組')); }
@@ -3287,7 +3425,7 @@ const App = {
         const body = node.querySelector && node.querySelector(':scope > .card-body.wy-field'); if (body) Wysi.placeCaretAtEnd(body);   // 游標放進新模組的內文，接著打字
       }
     };
-    this.showPanel(atom ? '修改模組連結' : '插入模組', [q, list, h('div', { class: 'wy-row' }, modeSel, formSel, styleSel), label], [
+    this.showPanel(atom ? '修改模組連結' : '插入或建立模組', [q, list, h('div', { class: 'wy-row' }, modeSel, formSel, styleSel), label], [
       { label: okLabel(false), primary: true, fn: () => submit() },
       atom ? { label: '拿掉連結', fn: () => { dropAtom(); Wysi.tidy(field); Editor.touch('op', field); this.closePanel(); } } : null,
       { label: '取消', fn: () => this.closePanel() }]);
@@ -3400,6 +3538,11 @@ const App = {
     catch (e) { this.toast('建立失敗：' + (e.message || e), true); }
   },
   /* 存出一個新模組檔（樣板：標題＋空的摘要與內文）、加進索引；回傳模組，失敗丟錯。新增模組與「模組」面板（R107）共用 */
+  /* 新模組的名字怎麼變成路徑（「模組」面板與 [[ 自動完成共用，R107／R123）：不含 / 的名字放在 owner 底下；含 / 的照打的路徑從根目錄放 */
+  newModuleId(t, owner) { const n = Util.norm(t).replace(/\.md$/i, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''); return n.includes('/') || !owner ? n : owner.id + '/' + n; },
+  badModuleId(id) { return !id || /[|\[\]#]/.test(id) || id.split('/').some(seg => !seg.trim() || seg.startsWith('.')); },
+  /* 打的字是不是已有的模組：完整路徑、相對於目前資料夾、或 owner 底下的子模組 */
+  existingModule(t, basePath, owner) { const id = Util.pathToId(t); return (id && (Store.modules.get(id) || Store.modules.get(Util.join(basePath, id)) || (owner && Store.modules.get(owner.id + '/' + id)))) || null; },
   async saveNewModule(id) {
     const path = id + '.md', text = CONFIG.newModuleTemplate(Util.basename(id));
     const r = await this.source.save(path, text);

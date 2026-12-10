@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拔掉 H⁺ 之後，那對電子留下來：分得越開，H 越好拔</title>
+<style>:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1c1c);--ink:light-dark(#222,#ececec);--quiet:light-dark(#666,#a9a9a9)}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}body{margin:0 auto;padding:16px;max-width:880px;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;}</style>
+</head>
+<body>
+<div id="model"></div>
+<div id="bars" style="font-size:13px;color:var(--quiet);margin-top:12px">
+  <div style="margin-bottom:6px">拔完之後，多出來的 −1 分到哪裡（照共振畫法分）</div>
+  <table style="border-collapse:separate;border-spacing:0 4px;width:100%;max-width:640px">
+    <tr data-tab="0"><td style="width:70px">① 乙烷</td><td><span class="seg gray" style="width:100%">C　1.0</span></td><td style="width:90px">pKa ≈ 50</td></tr>
+    <tr data-tab="1"><td>② 丙酮</td><td><span class="seg red" style="width:70%">O　0.7</span><span class="seg gray" style="width:30%">CH₂ 0.3</span></td><td>pKa ≈ 19</td></tr>
+    <tr data-tab="2"><td>③ 乙酸</td><td><span class="seg red" style="width:50%">O　0.5</span><span class="seg red" style="width:50%">O　0.5</span></td><td>pKa ≈ 4.8</td></tr>
+  </table>
+  <div>pKa 越小越好拔；差 1 = 難易差 10 倍</div>
+</div>
+<style>
+  #bars .seg{display:inline-block;box-sizing:border-box;padding:2px 0;text-align:center;border-radius:4px;font-weight:600;color:var(--ink)}
+  #bars .seg.red{background:rgba(209,62,62,.22);border:1px solid #d13e3e}
+  #bars .seg.gray{background:rgba(138,138,138,.3);border:1px solid #8a8a8a}
+  #bars tr.on td:first-child{font-weight:700}
+  #bars tr.on td{border-top:1.6px solid #7d6bd6;border-bottom:1.6px solid #7d6bd6}
+</style>
+<script>
+  window.onModelChange = s => document.querySelectorAll('#bars tr[data-tab]').forEach(tr => tr.classList.toggle('on', Number(tr.dataset.tab) === s.tab));
+</script>
+
+<script src="../ecloud.js"></script>
+<script type="application/json" id="scene">
+{
+  "title": "拔掉 H⁺ 之後，那對電子留下來：分得越開，H 越好拔",
+  "hint": "上面選分子，拉下面的「拔掉 H⁺」；按住拖曳可以往任何方向旋轉",
+  "view": { "yaw": 0.3, "pitch": 0.42 },
+  "start": { "tab": 1 },
+  "legend": ["Cα：緊貼羰基碳的碳（α 碳）"],
+  "note": "圈裡的數字是估計值：每根 C–O 單鍵 O 拉走約 0.3、C=O 的 π 再偏約 0.2、O–H 的 O 再拉走約 0.3；C–H、C–C 當成不偏；多出來的 −1 照共振畫法分。被拔走的 H⁺ 帶著 +1 離開，所以分子加上 H⁺ 一直是 0。右上的自由能是 pH 7 把 H⁺ 交給水的 ΔG°′，由 pKa 換算：ΔG°′ ≈ 5.7 ×（pKa − 7）kJ/mol。山的高度只是示意。",
+  "tabs": [
+    {
+      "label": "① 乙烷 C–H",
+      "slider": { "label": "拔掉 H⁺", "stages": [[0, "還沒拔"], [0.03, "拔 H⁺ 中"], [0.5, "沒地方去"], [0.97, "完成"]] },
+      "atoms": [
+        { "id": "C1", "el": "C", "pos": [0.77, 0] },
+        { "id": "C2", "el": "C", "pos": [-0.77, 0] },
+        { "id": "H", "el": "H", "pos": [[0, { "from": "C1", "tet": "C2", "phi": 0, "len": 1.08 }], [0.5, { "from": "C1", "tet": "C2", "phi": 0, "len": 2.43 }]] },
+        { "id": "H1a", "el": "H", "pos": { "from": "C1", "tet": "C2", "phi": 120, "len": 1.08 } },
+        { "id": "H1b", "el": "H", "pos": { "from": "C1", "tet": "C2", "phi": 240, "len": 1.08 } },
+        { "id": "H2a", "el": "H", "pos": { "from": "C2", "tet": "C1", "phi": 60, "len": 1.05 } },
+        { "id": "H2b", "el": "H", "pos": { "from": "C2", "tet": "C1", "phi": 180, "len": 1.05 } },
+        { "id": "H2c", "el": "H", "pos": { "from": "C2", "tet": "C1", "phi": 300, "len": 1.05 } }
+      ],
+      "bonds": [
+        { "a": "C1", "b": "C2" },
+        { "a": "C1", "b": "H", "order": [[0, 1], [0.5, 0]] },
+        { "a": "C1", "b": "H1a" }, { "a": "C1", "b": "H1b" },
+        { "a": "C2", "b": "H2a" }, { "a": "C2", "b": "H2b" }, { "a": "C2", "b": "H2c" }
+      ],
+      "pairs": [
+        { "id": "leave", "path": [[0, "bond:C1-H"], [0.5, "lp:C1"]], "settle": 0.5 }
+      ],
+      "charges": { "C1": [[0, 0], [0.5, -1]], "H": [[0.24, 0], [0.26, 1]] },
+      "hyb": { "C1": { "v": "sp³", "at": [18, -18] }, "C2": { "v": "sp³", "at": [-50, -18] } },
+      "names": { "C1": "被拔 H 的碳", "C2": "甲基碳" },
+      "notes": [
+        { "atom": "H", "text": "C–H 幾乎不偏：H 沒有 δ+", "t": [0, 0.05], "at": [16, -14] },
+        { "atom": "H", "text": "H⁺（被鹼帶走，沒帶電子）", "t": [0.3, 1], "at": [16, 22] },
+        { "atom": "C1", "text": "−1 卡在這一個 C 上", "t": [0.87, 1], "at": [40, -46], "color": "red" }
+      ],
+      "arrows": [
+        { "from": "bond:C1-H", "to": { "atom": "C1" }, "t": [0, 0.12], "fall": 0.2 }
+      ],
+      "say": [
+        [0, "乙烷：C 和 H 搶電子的能力差不多，C–H 鍵幾乎不偏，H 上沒有 δ+。旁邊也沒有 π 雲、沒有 O 可以接電子。"],
+        [0.05, "硬把 H⁺ 拔走：H 光著身子走，C–H 那對電子（橘）留在碳上。"],
+        [0.5, "那對電子變成碳上的一對孤電子對。碳是 sp³，這對電子朝著原本 H 的方向，旁邊沒有立著的桿子可以接，所以哪裡也去不了。"],
+        [0.87, "拔完：−1 全部卡在這一個 C 上（約 −1.0）。碳不愛電子，旁邊又沒有地方可以分，這個負離子非常不穩定，所以乙烷的 H 極難拔：pKa 約 50。", "red"]
+      ],
+      "panels": {
+        "twoD": {
+          "title": "2D 結構式：完整的反應（和 3D 同步）",
+          "equation": "CH₃CH₃ + H₂O → CH₃CH₂⁻ + H₃O⁺",
+          "atoms": [
+            { "id": "X", "xy": [0.87, -0.5], "label": "CH₂" },
+            { "id": "M", "xy": [-0.87, -0.5], "label": "H₃C", "anchor": "end" },
+            { "id": "H", "xy": [[0, [1.82, -0.5]], [0.5, [2.6, -0.5]]], "label": "H" },
+            { "id": "Ow", "xy": [3.55, -0.5], "label": "O", "color": "red" },
+            { "id": "Hw1", "xy": [4.15, 0.25], "label": "H" },
+            { "id": "Hw2", "xy": [4.15, -1.25], "label": "H" }
+          ],
+          "bonds": [
+            { "a": "M", "b": "X" },
+            { "a": "X", "b": "H", "order": [[0, 1], [0.5, 0]] },
+            { "a": "H", "b": "Ow", "order": [[0, 0], [0.5, 1]] },
+            { "a": "Ow", "b": "Hw1" }, { "a": "Ow", "b": "Hw2" }
+          ],
+          "marks": [
+            { "atom": "Ow", "sign": "lp", "op": [[0, 1], [0.5, 0]], "at": [-9, -9] },
+            { "atom": "Ow", "sign": "+", "op": [[0, 0], [0.5, 1]], "at": [-3, -16] },
+            { "atom": "X", "sign": "-", "op": [[0, 0], [0.5, 1]], "at": [14, -9] },
+            { "atom": "X", "sign": "lp", "op": [[0, 0], [0.5, 1]], "at": [0, 12] }
+          ],
+          "arrows": [
+            { "from": { "xy": [3.15, -0.05] }, "to": "H", "via": [2.69, 0.5], "t": [0, 0.12], "fall": 0.2 },
+            { "from": ["X", "H"], "to": "X", "via": [1.3, -1.15], "t": [0, 0.12], "fall": 0.2 }
+          ],
+          "texts": [
+            { "xy": [0, -1.6], "text": [[0, "乙烷"], [0.25, "乙基負離子"]] },
+            { "xy": [3.45, -1.6], "text": [[0, "水"], [0.25, "H₃O⁺"]] }
+          ]
+        },
+        "energy": { "title": "自由能 ΔG°′（kJ/mol，pH 7）：左邊畫的整個反應", "g1": 245.5, "humps": [[0.8, 45, 0.07]], "lo": -30, "hi": 300, "ticks": [100, 200], "left": "乙烷＋水", "right": "乙基負離子＋H₃O⁺", "endLab": "+246", "badge": "大上坡" }
+      }
+    },
+    {
+      "label": "② 丙酮的 α-H",
+      "slider": { "label": "拔掉 H⁺", "stages": [[0, "還沒拔"], [0.03, "拔 H⁺ 中"], [0.5, "負電分散中"], [0.97, "完成"]] },
+      "atoms": [
+        { "id": "C0", "el": "C", "pos": [0, 0] },
+        { "id": "O", "el": "O", "pos": { "from": "C0", "angle": 150, "len": 1.22 } },
+        { "id": "Ma", "el": "C", "sub": "α", "pos": { "from": "C0", "angle": 270, "len": 1.5 } },
+        { "id": "Mb", "el": "C", "sub": "α", "pos": { "from": "C0", "angle": 30, "len": 1.5 } },
+        { "id": "H", "el": "H", "pos": [[0, { "from": "Mb", "tet": "C0", "phi": 0, "len": 1.08 }], [0.5, { "from": "Mb", "tet": "C0", "phi": 0, "len": 2.43 }]] },
+        { "id": "Hb1", "el": "H", "pos": [[0.5, { "from": "Mb", "tet": "C0", "phi": 120, "len": 1.05 }], [1, { "from": "Mb", "tri": "C0", "side": -1, "len": 1.05 }]] },
+        { "id": "Hb2", "el": "H", "pos": [[0.5, { "from": "Mb", "tet": "C0", "phi": 240, "len": 1.05 }], [1, { "from": "Mb", "tri": "C0", "side": 1, "len": 1.05 }]] },
+        { "id": "Ha1", "el": "H", "pos": { "from": "Ma", "tet": "C0", "phi": 60, "len": 1.05 } },
+        { "id": "Ha2", "el": "H", "pos": { "from": "Ma", "tet": "C0", "phi": 180, "len": 1.05 } },
+        { "id": "Ha3", "el": "H", "pos": { "from": "Ma", "tet": "C0", "phi": 300, "len": 1.05 } }
+      ],
+      "bonds": [
+        { "a": "C0", "b": "O", "order": [[0.5, 2], [1, 1.5]] },
+        { "a": "C0", "b": "Ma" },
+        { "a": "C0", "b": "Mb", "order": [[0.5, 1], [1, 1.5]] },
+        { "a": "Mb", "b": "H", "order": [[0, 1], [0.5, 0]] },
+        { "a": "Mb", "b": "Hb1", "sigma": true }, { "a": "Mb", "b": "Hb2", "sigma": true },
+        { "a": "Ma", "b": "Ha1", "sigma": true }, { "a": "Ma", "b": "Ha2", "sigma": true }, { "a": "Ma", "b": "Ha3", "sigma": true }
+      ],
+      "pairs": [
+        { "id": "leave", "path": [[0, "bond:Mb-H"], [0.5, "lp:Mb"], [1, "pi:Mb-C0"]] },
+        { "id": "co", "path": [[0.5, { "pi": ["C0", "O"], "f": 0.55 }], [1, "p:O"]] },
+        { "at": { "lp": "O", "dir": { "tri": "C0", "side": 1 } } },
+        { "at": { "lp": "O", "dir": { "tri": "C0", "side": -1 } } }
+      ],
+      "pi": [
+        { "atoms": ["O", "C0", "Mb"], "w": { "Mb": [[0.5, 0], [1, 1]] }, "r": { "O": [[0.5, 0.58], [1, 0.5]], "C0": [[0.5, 0.36], [1, 0.34]], "Mb": [[0.5, 0], [1, 0.74]] } }
+      ],
+      "sites": { "C0": [[0.5, 0.9], [1, 0]] },
+      "charges": { "O": [[0.5, -0.5], [1, -1.1]], "C0": [[0.5, 0.5], [1, 0.4]], "Mb": [[0, 0], [0.5, -1], [1, -0.3]], "H": [[0.24, 0], [0.26, 1]] },
+      "hyb": { "Mb": { "v": [[0.5, "sp³"], [1, "sp²"]], "at": [24, -20] }, "O": { "v": "sp²", "at": [-60, 8] }, "C0": { "v": "sp²", "at": [-18, 34] }, "Ma": { "v": "sp³", "at": [18, 30] } },
+      "names": { "C0": { "text": "羰基碳", "at": [0, 56] }, "O": { "text": "羰基氧", "at": [0, 34] }, "Mb": { "text": "被拔 H 的 α 碳", "at": [30, 38], "anchor": "start" }, "Ma": { "text": "α 碳", "at": [-22, -16], "anchor": "end" } },
+      "notes": [ { "atom": "H", "text": "H⁺（被鹼帶走，沒帶電子）", "t": [0.3, 1], "at": [16, 22] } ],
+      "arrows": [
+        { "from": "bond:Mb-H", "to": { "atom": "Mb" }, "t": [0, 0.12], "fall": 0.2 },
+        { "from": "p:Mb", "to": "pi:Mb-C0", "t": [0.5, 0.7] },
+        { "from": "pi:C0-O", "to": "p:O", "t": [0.5, 0.7], "bend": 1.3 }
+      ],
+      "say": [
+        [0, "丙酮：α 碳上這根 C–H 立著，和 C=O 的 π 雲平行，旁邊的羰基碳又有空位，所以這個 H（α-H）有潛力被拔走（灰色 σ 雲）。注意 C–H 本身幾乎不偏，α-H 和乙烷的 H 一樣沒有 δ+；好不好拔，要看拔完之後電子有沒有地方去。"],
+        [0.05, "H⁺ 被鹼拔走，C–H 那對電子（橘）留在 α 碳上，這時 α 碳暫時是 −1。"],
+        [0.5, "α 碳變平（sp³ → sp²），那對電子轉成立著的雲，和 C=O 的 π 雲連起來；C=O 的 π 電子被推向 O，負電開始往 O 流。"],
+        [0.87, "拔完：烯醇負離子。多出來的 −1 分給兩個地方：O 約 0.7、CH₂ 約 0.3（照共振畫法分）。負電有地方分，而且大部分在愛電子的 O 上，比乙烷好拔得多：pKa 約 19。", "good"]
+      ],
+      "panels": {
+        "twoD": {
+          "title": "2D 結構式：完整的反應（和 3D 同步）",
+          "equation": "CH₃COCH₃ + H₂O → CH₃COCH₂⁻ + H₃O⁺",
+          "atoms": [
+            { "id": "C", "xy": [0, 0], "label": "" },
+            { "id": "X", "xy": [0.87, -0.5], "label": "CH₂" },
+            { "id": "M", "xy": [-0.87, -0.5], "label": "H₃C", "anchor": "end" },
+            { "id": "O", "xy": [0, 1], "label": "O", "color": "red" },
+            { "id": "H", "xy": [[0, [1.82, -0.5]], [0.5, [2.6, -0.5]]], "label": "H" },
+            { "id": "Ow", "xy": [3.55, -0.5], "label": "O", "color": "red" },
+            { "id": "Hw1", "xy": [4.15, 0.25], "label": "H" },
+            { "id": "Hw2", "xy": [4.15, -1.25], "label": "H" }
+          ],
+          "bonds": [
+            { "a": "C", "b": "X", "order": [[0.5, 1], [1, 2]], "side": [0.4, -1.6] },
+            { "a": "C", "b": "M" },
+            { "a": "C", "b": "O", "order": [[0.5, 2], [1, 1]], "side": [0.8, 0.3] },
+            { "a": "X", "b": "H", "order": [[0, 1], [0.5, 0]] },
+            { "a": "H", "b": "Ow", "order": [[0, 0], [0.5, 1]] },
+            { "a": "Ow", "b": "Hw1" }, { "a": "Ow", "b": "Hw2" }
+          ],
+          "marks": [
+            { "atom": "Ow", "sign": "lp", "op": [[0, 1], [0.5, 0]], "at": [-9, -9] },
+            { "atom": "Ow", "sign": "+", "op": [[0, 0], [0.5, 1]], "at": [-3, -16] },
+            { "atom": "X", "sign": "-", "op": [[0, 0], [0.5, 1], [1, 0]], "at": [14, -9] },
+            { "atom": "O", "sign": "-", "op": [[0.5, 0], [1, 1]], "at": [11, -8] }
+          ],
+          "arrows": [
+            { "from": { "xy": [3.15, -0.05] }, "to": "H", "via": [2.69, 0.5], "t": [0, 0.12], "fall": 0.2 },
+            { "from": ["X", "H"], "to": "X", "via": [1.3, -1.15], "t": [0, 0.12], "fall": 0.2 },
+            { "from": { "xy": [0.72, -0.88] }, "to": { "xy": [0.42, -0.36] }, "via": [0.3, -0.9], "t": [0.5, 0.7] },
+            { "from": ["C", "O"], "to": "O", "via": [-0.55, 0.6], "t": [0.5, 0.7] }
+          ],
+          "texts": [
+            { "xy": [0, -1.6], "text": [[0, "丙酮"], [0.25, "烯醇負離子"]] },
+            { "xy": [3.45, -1.6], "text": [[0, "水"], [0.25, "H₃O⁺"]] }
+          ]
+        },
+        "energy": { "title": "自由能 ΔG°′（kJ/mol，pH 7）：左邊畫的整個反應", "g1": 68.5, "humps": [[0.74, 22, 0.09]], "lo": -30, "hi": 300, "ticks": [100, 200], "left": "丙酮＋水", "right": "烯醇負離子＋H₃O⁺", "endLab": "+69", "badge": "上坡" }
+      }
+    },
+    {
+      "label": "③ 乙酸的 O–H",
+      "slider": { "label": "拔掉 H⁺", "stages": [[0, "還沒拔"], [0.03, "拔 H⁺ 中"], [0.5, "負電分散中"], [0.97, "完成"]] },
+      "atoms": [
+        { "id": "C0", "el": "C", "pos": [0, 0] },
+        { "id": "O1", "el": "O", "pos": { "from": "C0", "angle": 150, "len": 1.22 } },
+        { "id": "O2", "el": "O", "pos": { "from": "C0", "angle": 30, "len": 1.3 } },
+        { "id": "CM", "el": "C", "pos": { "from": "C0", "angle": 270, "len": 1.5 } },
+        { "id": "H", "el": "H", "pos": [[0, { "from": "O2", "tri": "C0", "side": -1, "len": 0.97 }], [0.5, { "from": "O2", "tri": "C0", "side": -1, "len": 2.32 }]] },
+        { "id": "Hm1", "el": "H", "pos": { "from": "CM", "tet": "C0", "phi": 60, "len": 1.05 } },
+        { "id": "Hm2", "el": "H", "pos": { "from": "CM", "tet": "C0", "phi": 180, "len": 1.05 } },
+        { "id": "Hm3", "el": "H", "pos": { "from": "CM", "tet": "C0", "phi": 300, "len": 1.05 } }
+      ],
+      "bonds": [
+        { "a": "C0", "b": "O1", "order": [[0.5, 1.8], [1, 1.5]] },
+        { "a": "C0", "b": "O2", "order": [[0.5, 1.2], [1, 1.5]] },
+        { "a": "C0", "b": "CM" },
+        { "a": "O2", "b": "H", "order": [[0, 1], [0.5, 0]] },
+        { "a": "CM", "b": "Hm1" }, { "a": "CM", "b": "Hm2" }, { "a": "CM", "b": "Hm3" }
+      ],
+      "pairs": [
+        { "id": "leave", "path": [[0, "bond:O2-H"], [0.5, "lp:O2"]], "settle": 0.5 },
+        { "id": "pi1", "path": [[0.5, { "pi": ["C0", "O1"], "f": 0.58 }], [1, { "pi": ["C0", "O1"], "f": 0.79 }]] },
+        { "id": "pi2", "path": [[0.5, "p:O2"], [1, { "pi": ["C0", "O2"], "f": 0.79 }]] },
+        { "at": { "lp": "O1", "dir": { "tri": "C0", "side": 1 } } },
+        { "at": { "lp": "O1", "dir": { "tri": "C0", "side": -1 } } },
+        { "at": { "lp": "O2", "dir": { "tri": "C0", "side": 1 } } }
+      ],
+      "pi": [
+        { "atoms": ["O1", "C0", "O2"], "r": { "O1": [[0.5, 0.445], [1, 0.48]], "C0": 0.32, "O2": [[0.5, 0.516], [1, 0.48]] } }
+      ],
+      "sites": { "C0": 0.32 },
+      "charges": { "O1": [[0.5, -0.5], [1, -0.9]], "O2": [[0, -0.6], [0.5, -1.3], [1, -0.9]], "C0": 0.8, "H": [[0.24, 0], [0.26, 1]] },
+      "delta": { "H": [[0.24, 1], [0.26, 0]] },
+      "hyb": { "O1": { "v": "sp²", "at": [-60, 8] }, "O2": { "v": "sp²", "at": [22, 18] }, "C0": { "v": "sp²", "at": [16, -18] }, "CM": { "v": "sp³", "at": [18, 30] } },
+      "names": {
+        "O1": { "text": [[0, "羰基氧"], [0.75, "羧基氧"]], "at": [0, 34] },
+        "O2": { "text": [[0, "OH 的氧"], [0.25, "被拔 H 的氧"], [0.75, "羧基氧"]], "at": [0, 36] },
+        "C0": { "text": "羧基碳", "at": [-26, 30], "anchor": "end" },
+        "CM": { "text": "甲基碳", "at": [-26, 6], "anchor": "end" }
+      },
+      "notes": [ { "atom": "H", "text": "H⁺（被鹼帶走，沒帶電子）", "t": [0.3, 1], "at": [16, 22] } ],
+      "arrows": [
+        { "from": "bond:O2-H", "to": { "atom": "O2" }, "t": [0, 0.12], "fall": 0.2 },
+        { "from": "p:O2", "to": { "pi": ["C0", "O2"], "f": 0.58 }, "t": [0.5, 0.7], "bend": 1.25 },
+        { "from": { "pi": ["C0", "O1"], "f": 0.58 }, "to": "p:O1", "t": [0.5, 0.7], "bend": 1.25 }
+      ],
+      "say": [
+        [0, "乙酸：O–H 的 O 從 H 拉走電子（約 0.3），H 標 δ+。這個 O 的另一對孤電子對已經立著、加入 π 雲，所以 π 雲跨 O–C–O，只是還不對稱。兩個 O 都比碳（+0.8）負，所以兩段 π 雲都有紫色箭頭指向 O。"],
+        [0.05, "H⁺ 離開，O–H 那對電子（橘）留在 O 上。這時負電先集中在這個 O 上（約 −1.3），所以指向它的紫色箭頭先變長。"],
+        [0.5, "π 雲重新分配：這個 O 把立著的那對電子多推一些進 C–O 之間，C=O 的 π 電子被推到另一個 O 上，兩個 O 越來越像。"],
+        [0.87, "拔完：乙酸根。多出來的 −1 平分給兩個 O，各 0.5，兩個 O 都是 −0.9。負電分得開，而且全部在愛電子的 O 上，所以最好拔：pKa 約 4.8。", "good"]
+      ],
+      "panels": {
+        "twoD": {
+          "title": "2D 結構式：完整的反應（和 3D 同步）",
+          "equation": "CH₃COOH + H₂O → CH₃COO⁻ + H₃O⁺",
+          "atoms": [
+            { "id": "C", "xy": [0, 0], "label": "" },
+            { "id": "X", "xy": [0.87, -0.5], "label": "O", "color": "red" },
+            { "id": "M", "xy": [-0.87, -0.5], "label": "H₃C", "anchor": "end" },
+            { "id": "O", "xy": [0, 1], "label": "O", "color": "red" },
+            { "id": "H", "xy": [[0, [1.82, -0.5]], [0.5, [2.6, -0.5]]], "label": "H" },
+            { "id": "Ow", "xy": [3.55, -0.5], "label": "O", "color": "red" },
+            { "id": "Hw1", "xy": [4.15, 0.25], "label": "H" },
+            { "id": "Hw2", "xy": [4.15, -1.25], "label": "H" }
+          ],
+          "bonds": [
+            { "a": "C", "b": "X" }, { "a": "C", "b": "M" },
+            { "a": "C", "b": "O", "order": 2, "side": [0.8, 0.3] },
+            { "a": "X", "b": "H", "order": [[0, 1], [0.5, 0]] },
+            { "a": "H", "b": "Ow", "order": [[0, 0], [0.5, 1]] },
+            { "a": "Ow", "b": "Hw1" }, { "a": "Ow", "b": "Hw2" }
+          ],
+          "marks": [
+            { "atom": "Ow", "sign": "lp", "op": [[0, 1], [0.5, 0]], "at": [-9, -9] },
+            { "atom": "Ow", "sign": "+", "op": [[0, 0], [0.5, 1]], "at": [-3, -16] },
+            { "atom": "X", "sign": "-", "op": [[0, 0], [0.5, 1]], "at": [14, -9] }
+          ],
+          "arrows": [
+            { "from": { "xy": [3.15, -0.05] }, "to": "H", "via": [2.69, 0.5], "t": [0, 0.12], "fall": 0.2 },
+            { "from": ["X", "H"], "to": "X", "via": [1.3, -1.15], "t": [0, 0.12], "fall": 0.2 }
+          ],
+          "texts": [
+            { "xy": [0, -1.6], "text": [[0, "乙酸"], [0.25, "乙酸根"]] },
+            { "xy": [3.45, -1.6], "text": [[0, "水"], [0.25, "H₃O⁺"]] }
+          ]
+        },
+        "energy": { "title": "自由能 ΔG°′（kJ/mol，pH 7）：左邊畫的整個反應", "g1": -12.8, "humps": [[0.38, 14, 0.11]], "lo": -30, "hi": 300, "ticks": [100, 200], "left": "乙酸＋水", "right": "乙酸根＋H₃O⁺", "endLab": "−12.8", "badge": "下坡" }
+      }
+    }
+  ]
+}
+
+</script>
+<script>
+  const scene = JSON.parse(document.getElementById('scene').textContent);
+  window.ec = ECloud.create('#model', scene, { onChange: (s) => window.onModelChange && window.onModelChange(s) });
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>互動圖：一步一步推</title>
+<style>
+  :root {
+    --ink: #1B2130; --ink-2: #5B6472; --ink-3: #8A93A2;
+    --line: #DDE1E7; --line-2: #ECEFF3; --accent: #2C4F9E; --card: #FFFFFF;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ink: #E4E7EC; --ink-2: #A3ABB8; --ink-3: #6F7887;
+    --line: #2D333D; --line-2: #262B34; --accent: #8DA7EA; --card: #1B1F26;
+    color-scheme: dark;
+  }
+  html, body { margin: 0; background: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    color: var(--ink); font-size: 15px; line-height: 1.55;
+  }
+  .wrap { position: relative; padding: 2px 2px 10px; }
+  .head { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 2px; }
+  .head-btns { flex: none; display: flex; gap: 6px; }
+  /* 每一步的標題、每一種提示都疊在同一格，只顯示目前的那個；格子取最高的那個，換步驟時下面的東西才不會上下移動 */
+  .stack { display: grid; }
+  .stack > * { grid-area: 1 / 1; visibility: hidden; }
+  .stack > .on { visibility: visible; }
+  .titles { flex: 1 1 auto; min-width: 0; }
+  .step-no { font-weight: 700; color: var(--accent); margin-right: .5em; }
+  .step-title { font-weight: 700; }
+  .hint { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; }
+  svg { width: 100%; height: auto; display: block; }
+  [data-pop], [data-act] { cursor: pointer; }
+  [data-pop]:focus-visible, [data-act]:focus-visible { outline: 2px solid var(--accent); }
+  .controls { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
+  button { font: inherit; color: var(--ink); }
+  .controls button, .btn {
+    font-size: 14px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer;
+  }
+  .controls button:hover, .btn:hover { border-color: var(--accent); }
+  button:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[type=range] { flex: 1; min-width: 80px; accent-color: var(--accent); }
+  .ticks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0 0 4px; }
+  .ticks button { font-size: 12.5px; color: var(--ink-2); background: none; border: 0; padding: 2px 0; cursor: pointer; text-align: center; }
+  .ticks button.on { color: var(--accent); font-weight: 700; }
+  #figBox { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin: 0 0 8px; background: var(--card); }
+  #figBox[hidden] { display: none; }
+  .fig-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 6px 0; }
+  .figs figure { margin: 0; }
+  .figs img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: zoom-in; }
+  .figs figure.big { grid-column: 1 / -1; }
+  .figs figure.big img { cursor: zoom-out; }
+  .figs figcaption { font-size: 12.5px; color: var(--ink-2); }
+  .pop { position: absolute; z-index: 5; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: 0 6px 22px rgba(0,0,0,.18); padding: 6px 10px; font-size: 13.5px; line-height: 1.5; }
+  .pop[hidden] { display: none; }
+  .pop p { margin: 2px 0; }
+  .pop .pop-title { font-weight: 700; margin-top: 6px; }
+  .pop svg { margin-top: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 12.5px; color: var(--ink-2); }
+  .legend span { white-space: nowrap; }
+  .legend svg { display: inline-block; width: 30px; height: 12px; vertical-align: -1px; }
+  .regions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 8px; font-size: 13px; color: var(--ink-2); }
+  .regions button { font-size: 13px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 2px 10px; cursor: pointer; }
+  .regions button:hover { border-color: var(--accent); }
+  .regions button.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  /* 全螢幕：捲軸一直留著，內容變高時寬度才不會變 */
+  .wrap:fullscreen { --bg: var(--card); background: var(--card); overflow-y: scroll; padding: 16px 24px; box-sizing: border-box; }
+  .wrap:-webkit-full-screen { --bg: var(--card); background: var(--card); overflow-y: scroll; padding: 16px 24px; box-sizing: border-box; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; line-height: 15px; color: var(--accent); padding: 0 6px;
+    border: 1.2px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="stack titles" id="titles"></div>
+    <span class="head-btns">
+      <button class="btn" id="figBtn" type="button">課本的圖</button>
+      <button class="btn" id="fsBtn" type="button">放大</button>
+    </span>
+  </div>
+  <div class="controls">
+    <button id="prev" type="button" aria-label="上一步">◀</button>
+    <input id="slider" type="range" min="1" max="4" step="1" value="1" aria-label="步驟">
+    <button id="next" type="button" aria-label="下一步">▶</button>
+  </div>
+  <div class="ticks" id="ticks"></div>
+  <div class="regions" id="regions"></div>
+  <div class="stack hint" id="hint" aria-live="polite"></div>
+  <div id="figBox" hidden></div>
+  <svg id="fig" viewBox="0 0 1000 600" role="img"></svg>
+  <div class="legend">
+    <span><svg viewBox="0 0 30 12"><line x1="2" y1="6" x2="24" y2="6" stroke="currentColor" stroke-width="2"/><path d="M22,2 L29,6 L22,10 z" fill="currentColor"/></svg> 促進、開啟</span>
+    <span><svg viewBox="0 0 30 12"><line x1="2" y1="6" x2="26" y2="6" stroke="currentColor" stroke-width="2"/><line x1="27" y1="1" x2="27" y2="11" stroke="currentColor" stroke-width="2.4"/></svg> 抑制</span>
+    <span data-if="unknown"><svg viewBox="0 0 30 12"><line x1="2" y1="6" x2="24" y2="6" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><path d="M22,2 L29,6 L22,10 z" fill="currentColor"/></svg> 投影片沒說清楚</span>
+    <span data-if="antag"><svg viewBox="0 0 30 12"><line x1="4" y1="6" x2="26" y2="6" stroke="currentColor" stroke-width="2"/><line x1="3" y1="1" x2="3" y2="11" stroke="currentColor" stroke-width="2.4"/><line x1="27" y1="1" x2="27" y2="11" stroke="currentColor" stroke-width="2.4"/></svg> 互相拮抗</span>
+    <span><span class="pill">圖解</span> 點一下看機制圖</span>
+    <span>淡色：前面各步（說明收起來）</span>
+    <span>顏色深：量多</span>
+    <span>點色塊或 ?：看說明</span>
+  </div>
+</div>
+<!-- 圖的內容在筆記 .md 的 diagram 區塊（檢查時可以直接打開：steps.html?md=筆記的路徑）；這裡只是共用的外框 -->
+<script src="core.js"></script>
+<script src="parse.js"></script>
+<script>DG.boot();</script>
+<script src="mechs.js"></script>
+<script src="steps.js"></script>
+</body>
+</html>

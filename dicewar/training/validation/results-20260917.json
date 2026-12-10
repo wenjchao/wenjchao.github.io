@@ -1,0 +1,1098 @@
+{
+  "date": "2026-09-17",
+  "format": "dicewars-training-validation",
+  "version": 1,
+  "runtime": {
+    "python": "3.12.13",
+    "torch": "2.14.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "device": "cpu"
+  },
+  "test_results": {
+    "training_tests": 64,
+    "game_self_tests": 21,
+    "game_contract_tests": 32,
+    "all_passed": true,
+    "exact_resume": "test_full_checkpoint_resume_matches_uninterrupted_future: save/load after update 1, compare next 2 complete updates, records, results, weights, Adam, collector, history and RNG with torch.equal"
+  },
+  "commands": [
+    "./training/train.sh --config training/configs/smoke.json --updates 3 --output training/runs/smoke-20260917",
+    "./training/train.sh --resume training/runs/smoke-20260917/latest.pt --updates 1 --output training/runs/smoke-resume-20260917",
+    "./training/train.sh --config training/runs/six-player-validation-input.json --updates 1 --output training/runs/six-player-20260917",
+    "training/.venv/bin/python -m training.evaluate training/runs/smoke-20260917/latest.pt --opponent random --games 12 --seed 1000000 --output training/runs/smoke-20260917/eval-random.json",
+    "training/.venv/bin/python -m training.evaluate training/runs/smoke-20260917/latest.pt --opponent original --games 12 --seed 2000000 --output training/runs/smoke-20260917/eval-original.json"
+  ],
+  "runs": {
+    "smoke-20260917": {
+      "manifest": {
+        "training_version": "0.1.0",
+        "started_at": "2026-09-18T00:29:11.426823+00:00",
+        "resume_from": null,
+        "starting_update": 0,
+        "requested_additional_updates": 3,
+        "python": "3.12.13 (main, May 10 2026, 19:20:41) [Clang 22.1.3 ]",
+        "torch": "2.14.0",
+        "platform": "macOS-26.5.2-arm64-arm-64bit",
+        "device": "cpu",
+        "engine_version": "0.3.1",
+        "engine_sha256": "3729d86839efe56fb0540cb3d9fb6dc986c350efa2ed84d134995cbd06ef0719",
+        "objective": "win_probability_before_formal_game_limits",
+        "reward": {
+          "win": 1,
+          "loss": 0,
+          "truncated": 0
+        },
+        "gamma": 1.0
+      },
+      "config": {
+        "seed": 42,
+        "torch_threads": 1,
+        "game": {
+          "players": 3,
+          "territories": 12,
+          "map_style": "original",
+          "max_turns": 100,
+          "max_steps": 300
+        },
+        "model": {
+          "hidden_size": 32,
+          "layers": 2
+        },
+        "self_play": {
+          "num_envs": 2,
+          "latest_opponent_probability": 0.5,
+          "pool_size": 3,
+          "snapshot_interval": 1
+        },
+        "ppo": {
+          "rollout_steps": 128,
+          "minibatch_size": 32,
+          "epochs": 2,
+          "learning_rate": 0.0003,
+          "gamma": 1.0,
+          "gae_lambda": 0.99,
+          "clip_epsilon": 0.2,
+          "value_coefficient": 0.5,
+          "entropy_coefficient": 0.01,
+          "max_grad_norm": 0.5,
+          "target_kl": 0.02
+        },
+        "save_rollouts": true
+      },
+      "metrics": [
+        {
+          "policy_loss": -0.006326325121335685,
+          "value_loss": 8.471642240692745e-05,
+          "entropy": 1.3622360527515411,
+          "approx_kl": 0.005374874354888093,
+          "clip_fraction": 0.07781339203938842,
+          "grad_norm": 0.45435845106840134,
+          "optimizer_steps": 8,
+          "kl_early_stop": false,
+          "samples": 128,
+          "policy_samples": 109,
+          "reward_sum": 0.0,
+          "parameter_max_change": 0.002356618642807007,
+          "update": 1,
+          "collection_seconds": 0.19788566703209653,
+          "optimization_seconds": 0.12364570796489716,
+          "total_learner_steps": 128,
+          "total_engine_steps": 291,
+          "total_learner_results": 0,
+          "learner_steps": 128,
+          "engine_steps": 291,
+          "wins": 0,
+          "losses": 0,
+          "truncated": 0,
+          "opponent_pool_versions": [
+            0,
+            1
+          ]
+        },
+        {
+          "policy_loss": 4.273839294910431e-06,
+          "value_loss": 0.030374817084521055,
+          "entropy": 1.355899915099144,
+          "approx_kl": 4.9854867029353045e-05,
+          "clip_fraction": 0.0,
+          "grad_norm": 0.591194735839963,
+          "optimizer_steps": 8,
+          "kl_early_stop": false,
+          "samples": 128,
+          "policy_samples": 114,
+          "reward_sum": 0.0,
+          "parameter_max_change": 0.0023319870233535767,
+          "update": 2,
+          "collection_seconds": 0.21347766602411866,
+          "optimization_seconds": 0.054794541967567056,
+          "total_learner_steps": 256,
+          "total_engine_steps": 607,
+          "total_learner_results": 3,
+          "learner_steps": 128,
+          "engine_steps": 316,
+          "wins": 0,
+          "losses": 3,
+          "truncated": 0,
+          "opponent_pool_versions": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "policy_loss": -0.002060243394225836,
+          "value_loss": 0.004518192436080426,
+          "entropy": 1.4199297577142715,
+          "approx_kl": 2.9772759873036847e-05,
+          "clip_fraction": 0.0,
+          "grad_norm": 0.4435700159519911,
+          "optimizer_steps": 8,
+          "kl_early_stop": false,
+          "samples": 128,
+          "policy_samples": 121,
+          "reward_sum": 0.0,
+          "parameter_max_change": 0.002303440123796463,
+          "update": 3,
+          "collection_seconds": 0.19825800001854077,
+          "optimization_seconds": 0.0581138749839738,
+          "total_learner_steps": 384,
+          "total_engine_steps": 918,
+          "total_learner_results": 4,
+          "learner_steps": 128,
+          "engine_steps": 311,
+          "wins": 0,
+          "losses": 1,
+          "truncated": 0,
+          "opponent_pool_versions": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "episodes": [
+        {
+          "episode_id": 1,
+          "learner_seat": 1,
+          "seed": 3708898948583980,
+          "outcome": "loss",
+          "winner": 2,
+          "engine_steps": 156,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "episode_id": 0,
+          "learner_seat": 1,
+          "seed": 1542685352816245,
+          "outcome": "loss",
+          "winner": 2,
+          "engine_steps": 209,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "episode_id": 2,
+          "learner_seat": 0,
+          "seed": 648261741180017,
+          "outcome": "loss",
+          "winner": 1,
+          "engine_steps": 96,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "episode_id": 3,
+          "learner_seat": 0,
+          "seed": 4493116165463282,
+          "outcome": "loss",
+          "winner": 2,
+          "engine_steps": 197,
+          "terminated": true,
+          "truncated": false
+        }
+      ],
+      "checkpoint_sha256": "b52dce395b7e9ebde9ce5caadfc181a47f32a5d05e48c09ff2324345dc55b83c",
+      "checkpoint_path": "training/runs/smoke-20260917/latest.pt"
+    },
+    "smoke-resume-20260917": {
+      "manifest": {
+        "training_version": "0.1.0",
+        "started_at": "2026-09-18T00:32:00.210494+00:00",
+        "resume_from": "/Users/wenj/Courses/wenjchao.github.io/dicewar/training/runs/smoke-20260917/latest.pt",
+        "starting_update": 3,
+        "requested_additional_updates": 1,
+        "python": "3.12.13 (main, May 10 2026, 19:20:41) [Clang 22.1.3 ]",
+        "torch": "2.14.0",
+        "platform": "macOS-26.5.2-arm64-arm-64bit",
+        "device": "cpu",
+        "engine_version": "0.3.1",
+        "engine_sha256": "3729d86839efe56fb0540cb3d9fb6dc986c350efa2ed84d134995cbd06ef0719",
+        "objective": "win_probability_before_formal_game_limits",
+        "reward": {
+          "win": 1,
+          "loss": 0,
+          "truncated": 0
+        },
+        "gamma": 1.0
+      },
+      "config": {
+        "seed": 42,
+        "torch_threads": 1,
+        "game": {
+          "players": 3,
+          "territories": 12,
+          "map_style": "original",
+          "max_turns": 100,
+          "max_steps": 300
+        },
+        "model": {
+          "hidden_size": 32,
+          "layers": 2
+        },
+        "self_play": {
+          "num_envs": 2,
+          "latest_opponent_probability": 0.5,
+          "pool_size": 3,
+          "snapshot_interval": 1
+        },
+        "ppo": {
+          "rollout_steps": 128,
+          "minibatch_size": 32,
+          "epochs": 2,
+          "learning_rate": 0.0003,
+          "gamma": 1.0,
+          "gae_lambda": 0.99,
+          "clip_epsilon": 0.2,
+          "value_coefficient": 0.5,
+          "entropy_coefficient": 0.01,
+          "max_grad_norm": 0.5,
+          "target_kl": 0.02
+        },
+        "save_rollouts": true
+      },
+      "metrics": [
+        {
+          "policy_loss": -0.011403306853026152,
+          "value_loss": 0.1251458702608943,
+          "entropy": 1.4495201408863068,
+          "approx_kl": 0.0005216450419993635,
+          "clip_fraction": 0.0,
+          "grad_norm": 0.672149058431387,
+          "optimizer_steps": 8,
+          "kl_early_stop": false,
+          "samples": 128,
+          "policy_samples": 116,
+          "reward_sum": 2.0,
+          "parameter_max_change": 0.002338320016860962,
+          "update": 4,
+          "collection_seconds": 0.3039827079628594,
+          "optimization_seconds": 0.0713300000061281,
+          "total_learner_steps": 512,
+          "total_engine_steps": 1248,
+          "total_learner_results": 11,
+          "learner_steps": 128,
+          "engine_steps": 330,
+          "wins": 2,
+          "losses": 5,
+          "truncated": 0,
+          "opponent_pool_versions": [
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "episodes": [
+        {
+          "episode_id": 5,
+          "learner_seat": 1,
+          "seed": 403631193923735,
+          "outcome": "win",
+          "winner": 1,
+          "engine_steps": 69,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "episode_id": 4,
+          "learner_seat": 2,
+          "seed": 2705705366497263,
+          "outcome": "loss",
+          "winner": 1,
+          "engine_steps": 219,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "episode_id": 6,
+          "learner_seat": 1,
+          "seed": 498039372332432,
+          "outcome": "win",
+          "winner": 1,
+          "engine_steps": 26,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "episode_id": 8,
+          "learner_seat": 2,
+          "seed": 3683060065075968,
+          "outcome": "loss",
+          "winner": null,
+          "engine_steps": 24,
+          "terminated": false,
+          "truncated": false
+        },
+        {
+          "episode_id": 9,
+          "learner_seat": 1,
+          "seed": 3222322414091236,
+          "outcome": "loss",
+          "winner": null,
+          "engine_steps": 14,
+          "terminated": false,
+          "truncated": false
+        },
+        {
+          "episode_id": 7,
+          "learner_seat": 1,
+          "seed": 244829427063196,
+          "outcome": "loss",
+          "winner": null,
+          "engine_steps": 66,
+          "terminated": false,
+          "truncated": false
+        },
+        {
+          "episode_id": 11,
+          "learner_seat": 0,
+          "seed": 2705067774977258,
+          "outcome": "loss",
+          "winner": null,
+          "engine_steps": 39,
+          "terminated": false,
+          "truncated": false
+        }
+      ],
+      "checkpoint_sha256": "47afda3c60133ca9ff524626169a2038f4d16ee9551a433b4b725f9647ea0b14",
+      "checkpoint_path": "training/runs/smoke-resume-20260917/latest.pt"
+    },
+    "six-player-20260917": {
+      "manifest": {
+        "training_version": "0.1.0",
+        "started_at": "2026-09-18T00:32:00.978954+00:00",
+        "resume_from": null,
+        "starting_update": 0,
+        "requested_additional_updates": 1,
+        "python": "3.12.13 (main, May 10 2026, 19:20:41) [Clang 22.1.3 ]",
+        "torch": "2.14.0",
+        "platform": "macOS-26.5.2-arm64-arm-64bit",
+        "device": "cpu",
+        "engine_version": "0.3.1",
+        "engine_sha256": "3729d86839efe56fb0540cb3d9fb6dc986c350efa2ed84d134995cbd06ef0719",
+        "objective": "win_probability_before_formal_game_limits",
+        "reward": {
+          "win": 1,
+          "loss": 0,
+          "truncated": 0
+        },
+        "gamma": 1.0
+      },
+      "config": {
+        "seed": 42,
+        "torch_threads": 1,
+        "game": {
+          "players": 6,
+          "territories": 30,
+          "map_style": "original",
+          "max_turns": 2000,
+          "max_steps": 30000
+        },
+        "model": {
+          "hidden_size": 128,
+          "layers": 4
+        },
+        "self_play": {
+          "num_envs": 2,
+          "latest_opponent_probability": 0.5,
+          "pool_size": 8,
+          "snapshot_interval": 20
+        },
+        "ppo": {
+          "rollout_steps": 64,
+          "minibatch_size": 32,
+          "epochs": 2,
+          "learning_rate": 0.0003,
+          "gamma": 1.0,
+          "gae_lambda": 0.99,
+          "clip_epsilon": 0.2,
+          "value_coefficient": 0.5,
+          "entropy_coefficient": 0.01,
+          "max_grad_norm": 0.5,
+          "target_kl": 0.02
+        },
+        "save_rollouts": true
+      },
+      "metrics": [
+        {
+          "policy_loss": -0.08313830196857452,
+          "value_loss": 0.0003140922635793686,
+          "entropy": 1.6650755405426025,
+          "approx_kl": 0.0,
+          "clip_fraction": 0.0,
+          "grad_norm": 1.738303780555725,
+          "optimizer_steps": 1,
+          "kl_early_stop": true,
+          "samples": 64,
+          "policy_samples": 57,
+          "reward_sum": 0.0,
+          "parameter_max_change": 0.0003000497817993164,
+          "update": 1,
+          "collection_seconds": 0.7919844170100987,
+          "optimization_seconds": 0.09537324996199459,
+          "total_learner_steps": 64,
+          "total_engine_steps": 454,
+          "total_learner_results": 1,
+          "learner_steps": 64,
+          "engine_steps": 454,
+          "wins": 0,
+          "losses": 1,
+          "truncated": 0,
+          "opponent_pool_versions": [
+            0
+          ]
+        }
+      ],
+      "episodes": [
+        {
+          "episode_id": 0,
+          "learner_seat": 3,
+          "seed": 3815914652217334,
+          "outcome": "loss",
+          "winner": null,
+          "engine_steps": 105,
+          "terminated": false,
+          "truncated": false
+        }
+      ],
+      "checkpoint_sha256": "0646e9ad3c9c05a3582cac24e7ed5b7ec970e1c7d2b17a03d2258e8d0d98db87",
+      "checkpoint_path": "training/runs/six-player-20260917/latest.pt"
+    }
+  },
+  "evaluations": [
+    {
+      "format": "dicewars-evaluation",
+      "version": 1,
+      "training_version": "0.1.0",
+      "torch_version": "2.14.0",
+      "checkpoint": "training/runs/smoke-20260917/latest.pt",
+      "checkpoint_format": "dicewars-training",
+      "checkpoint_version": 1,
+      "model_update": 3,
+      "model_config": {
+        "hidden_size": 32,
+        "layers": 2
+      },
+      "training_config": {
+        "seed": 42,
+        "torch_threads": 1,
+        "game": {
+          "players": 3,
+          "territories": 12,
+          "map_style": "original",
+          "max_turns": 100,
+          "max_steps": 300
+        },
+        "model": {
+          "hidden_size": 32,
+          "layers": 2
+        },
+        "self_play": {
+          "num_envs": 2,
+          "latest_opponent_probability": 0.5,
+          "pool_size": 3,
+          "snapshot_interval": 1
+        },
+        "ppo": {
+          "rollout_steps": 128,
+          "minibatch_size": 32,
+          "epochs": 2,
+          "learning_rate": 0.0003,
+          "gamma": 1.0,
+          "gae_lambda": 0.99,
+          "clip_epsilon": 0.2,
+          "value_coefficient": 0.5,
+          "entropy_coefficient": 0.01,
+          "max_grad_norm": 0.5,
+          "target_kl": 0.02
+        },
+        "save_rollouts": true
+      },
+      "game_config": {
+        "players": 3,
+        "territories": 12,
+        "map_style": "original",
+        "max_steps": 300,
+        "max_turns": 100
+      },
+      "opponent": "random",
+      "greedy": false,
+      "seed": 1000000,
+      "torch_seed": 2026,
+      "threads": 1,
+      "win_rate_denominator": "all games, including truncations",
+      "summary": {
+        "games": 12,
+        "wins": 3,
+        "losses": 9,
+        "truncated": 0,
+        "win_rate": 0.25
+      },
+      "by_seat": [
+        {
+          "seat": 0,
+          "games": 4,
+          "wins": 0,
+          "losses": 4,
+          "truncated": 0,
+          "win_rate": 0.0
+        },
+        {
+          "seat": 1,
+          "games": 4,
+          "wins": 2,
+          "losses": 2,
+          "truncated": 0,
+          "win_rate": 0.5
+        },
+        {
+          "seat": 2,
+          "games": 4,
+          "wins": 1,
+          "losses": 3,
+          "truncated": 0,
+          "win_rate": 0.25
+        }
+      ],
+      "games": [
+        {
+          "game_index": 0,
+          "seed": 1000000,
+          "policy_seed": 2026,
+          "opponent_seeds": [
+            null,
+            18370213688700752130,
+            3442168591712069310
+          ],
+          "learner_seat": 0,
+          "outcome": "loss",
+          "winner": 1,
+          "steps": 31,
+          "turns": 12,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 1,
+          "seed": 1000001,
+          "policy_seed": 2027,
+          "opponent_seeds": [
+            4192342999945194265,
+            null,
+            14861043537856116297
+          ],
+          "learner_seat": 1,
+          "outcome": "win",
+          "winner": 1,
+          "steps": 63,
+          "turns": 26,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 2,
+          "seed": 1000002,
+          "policy_seed": 2028,
+          "opponent_seeds": [
+            15279348362686196405,
+            13429777643576276500,
+            null
+          ],
+          "learner_seat": 2,
+          "outcome": "win",
+          "winner": 2,
+          "steps": 136,
+          "turns": 53,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 3,
+          "seed": 1000003,
+          "policy_seed": 2029,
+          "opponent_seeds": [
+            null,
+            41752959414393305,
+            13311799083384750810
+          ],
+          "learner_seat": 0,
+          "outcome": "loss",
+          "winner": 1,
+          "steps": 125,
+          "turns": 48,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 4,
+          "seed": 1000004,
+          "policy_seed": 2030,
+          "opponent_seeds": [
+            5203805195363276811,
+            null,
+            15322601407432881896
+          ],
+          "learner_seat": 1,
+          "outcome": "win",
+          "winner": 1,
+          "steps": 133,
+          "turns": 58,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 5,
+          "seed": 1000005,
+          "policy_seed": 2031,
+          "opponent_seeds": [
+            6658223177264912358,
+            13093500024372233062,
+            null
+          ],
+          "learner_seat": 2,
+          "outcome": "loss",
+          "winner": 1,
+          "steps": 94,
+          "turns": 51,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 6,
+          "seed": 1000006,
+          "policy_seed": 2032,
+          "opponent_seeds": [
+            null,
+            10318608577920068263,
+            8761343998515354505
+          ],
+          "learner_seat": 0,
+          "outcome": "loss",
+          "winner": 2,
+          "steps": 159,
+          "turns": 63,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 7,
+          "seed": 1000007,
+          "policy_seed": 2033,
+          "opponent_seeds": [
+            3852408643123713716,
+            null,
+            5439201009002320029
+          ],
+          "learner_seat": 1,
+          "outcome": "loss",
+          "winner": 2,
+          "steps": 100,
+          "turns": 50,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 8,
+          "seed": 1000008,
+          "policy_seed": 2034,
+          "opponent_seeds": [
+            15973913638380216,
+            15573965528717457435,
+            null
+          ],
+          "learner_seat": 2,
+          "outcome": "loss",
+          "winner": 0,
+          "steps": 51,
+          "turns": 21,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 9,
+          "seed": 1000009,
+          "policy_seed": 2035,
+          "opponent_seeds": [
+            null,
+            10106319175698775697,
+            9410291135407492010
+          ],
+          "learner_seat": 0,
+          "outcome": "loss",
+          "winner": 2,
+          "steps": 72,
+          "turns": 29,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 10,
+          "seed": 1000010,
+          "policy_seed": 2036,
+          "opponent_seeds": [
+            9586410747534332199,
+            null,
+            14670165874725560445
+          ],
+          "learner_seat": 1,
+          "outcome": "loss",
+          "winner": 2,
+          "steps": 190,
+          "turns": 89,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 11,
+          "seed": 1000011,
+          "policy_seed": 2037,
+          "opponent_seeds": [
+            15455278237032338136,
+            15522132333443335017,
+            null
+          ],
+          "learner_seat": 2,
+          "outcome": "loss",
+          "winner": 1,
+          "steps": 128,
+          "turns": 56,
+          "terminated": true,
+          "truncated": false
+        }
+      ],
+      "interpretation": "Evaluation evidence only; a short run does not establish playing strength.",
+      "checkpoint_sha256": "b52dce395b7e9ebde9ce5caadfc181a47f32a5d05e48c09ff2324345dc55b83c"
+    },
+    {
+      "format": "dicewars-evaluation",
+      "version": 1,
+      "training_version": "0.1.0",
+      "torch_version": "2.14.0",
+      "checkpoint": "training/runs/smoke-20260917/latest.pt",
+      "checkpoint_format": "dicewars-training",
+      "checkpoint_version": 1,
+      "model_update": 3,
+      "model_config": {
+        "hidden_size": 32,
+        "layers": 2
+      },
+      "training_config": {
+        "seed": 42,
+        "torch_threads": 1,
+        "game": {
+          "players": 3,
+          "territories": 12,
+          "map_style": "original",
+          "max_turns": 100,
+          "max_steps": 300
+        },
+        "model": {
+          "hidden_size": 32,
+          "layers": 2
+        },
+        "self_play": {
+          "num_envs": 2,
+          "latest_opponent_probability": 0.5,
+          "pool_size": 3,
+          "snapshot_interval": 1
+        },
+        "ppo": {
+          "rollout_steps": 128,
+          "minibatch_size": 32,
+          "epochs": 2,
+          "learning_rate": 0.0003,
+          "gamma": 1.0,
+          "gae_lambda": 0.99,
+          "clip_epsilon": 0.2,
+          "value_coefficient": 0.5,
+          "entropy_coefficient": 0.01,
+          "max_grad_norm": 0.5,
+          "target_kl": 0.02
+        },
+        "save_rollouts": true
+      },
+      "game_config": {
+        "players": 3,
+        "territories": 12,
+        "map_style": "original",
+        "max_steps": 300,
+        "max_turns": 100
+      },
+      "opponent": "original",
+      "greedy": false,
+      "seed": 2000000,
+      "torch_seed": 2026,
+      "threads": 1,
+      "win_rate_denominator": "all games, including truncations",
+      "summary": {
+        "games": 12,
+        "wins": 2,
+        "losses": 10,
+        "truncated": 0,
+        "win_rate": 0.16666666666666666
+      },
+      "by_seat": [
+        {
+          "seat": 0,
+          "games": 4,
+          "wins": 0,
+          "losses": 4,
+          "truncated": 0,
+          "win_rate": 0.0
+        },
+        {
+          "seat": 1,
+          "games": 4,
+          "wins": 1,
+          "losses": 3,
+          "truncated": 0,
+          "win_rate": 0.25
+        },
+        {
+          "seat": 2,
+          "games": 4,
+          "wins": 1,
+          "losses": 3,
+          "truncated": 0,
+          "win_rate": 0.25
+        }
+      ],
+      "games": [
+        {
+          "game_index": 0,
+          "seed": 2000000,
+          "policy_seed": 2026,
+          "opponent_seeds": [
+            null,
+            18370213688700752130,
+            3442168591712069310
+          ],
+          "learner_seat": 0,
+          "outcome": "loss",
+          "winner": 1,
+          "steps": 67,
+          "turns": 26,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 1,
+          "seed": 2000001,
+          "policy_seed": 2027,
+          "opponent_seeds": [
+            4192342999945194265,
+            null,
+            14861043537856116297
+          ],
+          "learner_seat": 1,
+          "outcome": "loss",
+          "winner": 0,
+          "steps": 115,
+          "turns": 41,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 2,
+          "seed": 2000002,
+          "policy_seed": 2028,
+          "opponent_seeds": [
+            15279348362686196405,
+            13429777643576276500,
+            null
+          ],
+          "learner_seat": 2,
+          "outcome": "loss",
+          "winner": 0,
+          "steps": 106,
+          "turns": 46,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 3,
+          "seed": 2000003,
+          "policy_seed": 2029,
+          "opponent_seeds": [
+            null,
+            41752959414393305,
+            13311799083384750810
+          ],
+          "learner_seat": 0,
+          "outcome": "loss",
+          "winner": 1,
+          "steps": 113,
+          "turns": 43,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 4,
+          "seed": 2000004,
+          "policy_seed": 2030,
+          "opponent_seeds": [
+            5203805195363276811,
+            null,
+            15322601407432881896
+          ],
+          "learner_seat": 1,
+          "outcome": "loss",
+          "winner": 2,
+          "steps": 160,
+          "turns": 56,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 5,
+          "seed": 2000005,
+          "policy_seed": 2031,
+          "opponent_seeds": [
+            6658223177264912358,
+            13093500024372233062,
+            null
+          ],
+          "learner_seat": 2,
+          "outcome": "loss",
+          "winner": 0,
+          "steps": 135,
+          "turns": 48,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 6,
+          "seed": 2000006,
+          "policy_seed": 2032,
+          "opponent_seeds": [
+            null,
+            10318608577920068263,
+            8761343998515354505
+          ],
+          "learner_seat": 0,
+          "outcome": "loss",
+          "winner": 2,
+          "steps": 45,
+          "turns": 9,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 7,
+          "seed": 2000007,
+          "policy_seed": 2033,
+          "opponent_seeds": [
+            3852408643123713716,
+            null,
+            5439201009002320029
+          ],
+          "learner_seat": 1,
+          "outcome": "loss",
+          "winner": 0,
+          "steps": 94,
+          "turns": 30,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 8,
+          "seed": 2000008,
+          "policy_seed": 2034,
+          "opponent_seeds": [
+            15973913638380216,
+            15573965528717457435,
+            null
+          ],
+          "learner_seat": 2,
+          "outcome": "win",
+          "winner": 2,
+          "steps": 123,
+          "turns": 64,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 9,
+          "seed": 2000009,
+          "policy_seed": 2035,
+          "opponent_seeds": [
+            null,
+            10106319175698775697,
+            9410291135407492010
+          ],
+          "learner_seat": 0,
+          "outcome": "loss",
+          "winner": 1,
+          "steps": 245,
+          "turns": 64,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 10,
+          "seed": 2000010,
+          "policy_seed": 2036,
+          "opponent_seeds": [
+            9586410747534332199,
+            null,
+            14670165874725560445
+          ],
+          "learner_seat": 1,
+          "outcome": "win",
+          "winner": 1,
+          "steps": 86,
+          "turns": 27,
+          "terminated": true,
+          "truncated": false
+        },
+        {
+          "game_index": 11,
+          "seed": 2000011,
+          "policy_seed": 2037,
+          "opponent_seeds": [
+            15455278237032338136,
+            15522132333443335017,
+            null
+          ],
+          "learner_seat": 2,
+          "outcome": "loss",
+          "winner": 0,
+          "steps": 37,
+          "turns": 15,
+          "terminated": true,
+          "truncated": false
+        }
+      ],
+      "interpretation": "Evaluation evidence only; a short run does not establish playing strength.",
+      "checkpoint_sha256": "b52dce395b7e9ebde9ce5caadfc181a47f32a5d05e48c09ff2324345dc55b83c"
+    }
+  ],
+  "limitations": [
+    "Short smoke validation, not evidence of learning strength.",
+    "CPU single-process only; no GPU or multiprocessing validation.",
+    "No browser/UI changes or visual acceptance in this training work.",
+    "Six-player check reduces rollout and environment count; not a full default training experiment.",
+    "Training result counts include early learner elimination; evaluation runs full games."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "game": {
+    "players": 4,
+    "territories": 30,
+    "seed": 42,
+    "map_style": "original"
+  },
+  "controllers": [
+    "human",
+    "heuristic",
+    "heuristic",
+    "heuristic"
+  ],
+  "heuristic": {
+    "attack_threshold": 0.8,
+    "full_stack_threshold": 0.55,
+    "noise": 0
+  },
+  "presentation": {
+    "ai_delay_ms": 200,
+    "roll_ms": 250,
+    "hold_ms": 180,
+    "supply_ms": 25,
+    "sound": true,
+    "show_ids": false
+  }
+}

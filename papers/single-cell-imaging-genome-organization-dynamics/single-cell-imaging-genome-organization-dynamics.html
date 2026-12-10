@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>單細胞成像解析基因組組織與動力學 ｜ Single-cell imaging of genome organization and dynamics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1a4f78;
+      --primary-light: #e8f1f8;
+      --secondary: #0d8b7b;
+      --secondary-light: #e6f6f4;
+      --accent: #b00012;
+      --text: #212529;
+      --text-muted: #555e68;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --border-dark: #cbd5e1;
+      --code-bg: #f1f5f9;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -1px rgba(0,0,0,0.04);
+    }
+
+    * { box-sizing: border-box; }
+    
+    html {
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 17px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      line-height: 1.78;
+      color: var(--text);
+      background-color: var(--bg);
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 24px 100px;
+    }
+
+    .top-nav {
+      margin-bottom: 24px;
+      font-size: 0.95rem;
+    }
+    .top-nav a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .top-nav a:hover {
+      text-decoration: underline;
+    }
+    .top-nav span {
+      color: var(--text-muted);
+      margin: 0 8px;
+    }
+
+    .paper-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 56px 60px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    header.article-header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 32px;
+      margin-bottom: 36px;
+    }
+
+    .journal-badge {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(26, 79, 120, 0.15);
+    }
+
+    h1.article-title-zh {
+      font-family: "Noto Serif TC", Georgia, serif;
+      font-size: 2.35rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin: 0 0 12px;
+      color: #0f172a;
+    }
+
+    .article-title-en {
+      font-size: 1.25rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin: 0 0 24px;
+      line-height: 1.4;
+      font-style: italic;
+    }
+
+    .authors-section {
+      margin-bottom: 16px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .author-meta {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .meta-doi {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .meta-doi a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .meta-doi a:hover {
+      text-decoration: underline;
+    }
+
+    .abstract-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-dark);
+      border-left: 5px solid var(--primary);
+      border-radius: 8px;
+      padding: 24px 28px;
+      margin: 32px 0;
+    }
+    .abstract-box h2 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1.25rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .abstract-box p {
+      margin: 0 0 14px;
+      font-size: 1.02rem;
+      line-height: 1.8;
+      text-align: justify;
+    }
+    .keywords-line {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-dark);
+    }
+    .keywords-line strong {
+      color: var(--text);
+    }
+
+    .toc-box {
+      background: var(--secondary-light);
+      border: 1px solid rgba(13, 139, 123, 0.25);
+      border-radius: 10px;
+      padding: 24px 28px;
+      margin: 36px 0 44px;
+    }
+    .toc-box h3 {
+      margin: 0 0 16px;
+      font-size: 1.15rem;
+      color: var(--secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      columns: 2;
+      column-gap: 28px;
+    }
+    .toc-list li {
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+      break-inside: avoid;
+    }
+    .toc-list a {
+      color: #1e3a4c;
+      text-decoration: none;
+      display: inline-block;
+      transition: color 0.15s ease;
+    }
+    .toc-list a:hover {
+      color: var(--secondary);
+      text-decoration: underline;
+    }
+
+    h2.section-heading {
+      font-family: "Noto Serif TC", Georgia, serif;
+      font-size: 1.65rem;
+      color: #0f172a;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 8px;
+      margin: 54px 0 24px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .section-heading-en {
+      font-size: 1.02rem;
+      font-family: -apple-system, sans-serif;
+      font-weight: 400;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    h3.sub-heading {
+      font-size: 1.3rem;
+      color: #1e293b;
+      margin: 36px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h3.sub-heading::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 18px;
+      background: var(--primary);
+      border-radius: 3px;
+    }
+
+    p {
+      margin: 0 0 1.35em;
+      text-align: justify;
+      font-size: 1.02rem;
+      line-height: 1.85;
+    }
+
+    figure.article-figure {
+      background: #ffffff;
+      border: 1px solid var(--border-dark);
+      border-radius: 10px;
+      padding: 20px;
+      margin: 40px 0;
+      box-shadow: var(--shadow-sm);
+    }
+    figure.article-figure img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+    }
+    figcaption.figure-caption {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.94rem;
+      line-height: 1.7;
+      color: #334155;
+    }
+    .caption-title {
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      margin: 36px 0;
+      border: 1px solid var(--border-dark);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sm);
+      background: #ffffff;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      text-align: left;
+    }
+    table.data-table th, table.data-table td {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    table.data-table thead th {
+      background: #f1f5f9;
+      color: #1e293b;
+      font-weight: 700;
+      border-bottom: 2px solid var(--border-dark);
+      white-space: nowrap;
+    }
+    table.data-table tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+    table.data-table tbody tr:hover {
+      background: #f1f7fd;
+    }
+    .table-category-header {
+      background: #e2e8f0 !important;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.92rem;
+    }
+    .table-notes {
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .callout-box {
+      border-radius: 8px;
+      padding: 18px 22px;
+      margin: 28px 0;
+      border-left: 4px solid;
+      font-size: 0.98rem;
+      line-height: 1.75;
+    }
+    .callout-note {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+    .callout-tip {
+      background: #f0fdf4;
+      border-color: #22c55e;
+      color: #15803d;
+    }
+
+    .references-section {
+      margin-top: 60px;
+      padding-top: 32px;
+      border-top: 2px solid var(--border);
+    }
+    .reference-item {
+      font-size: 0.86rem;
+      line-height: 1.65;
+      margin-bottom: 12px;
+      padding-left: 2.2em;
+      text-indent: -2.2em;
+      color: #334155;
+      overflow-wrap: anywhere;
+    }
+    .reference-item a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .reference-item a:hover {
+      text-decoration: underline;
+    }
+
+    footer.article-footer {
+      margin-top: 60px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (max-width: 820px) {
+      .container { padding: 20px 14px 60px; }
+      .paper-card { padding: 32px 20px; }
+      h1.article-title-zh { font-size: 1.85rem; }
+      .toc-list { columns: 1; }
+      h2.section-heading { flex-direction: column; gap: 4px; font-size: 1.45rem; }
+    }
+  </style>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)'], ['$', '$']],
+        displayMath: [['\\[', '\\]'], ['$$', '$$']]
+      },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+  <div class="container">
+    <nav class="top-nav">
+      <a href="../../index.html">首頁</a>
+      <span>/</span>
+      <a href="../index.html">論文導讀 (Papers)</a>
+      <span>/</span>
+      <span>單細胞成像解析基因組組織與動力學</span>
+    </nav>
+
+    <article class="paper-card">
+      <header class="article-header">
+        <div class="journal-badge">Molecular Systems Biology 2021 · 綜述論文 (Review)</div>
+        <h1 class="article-title-zh">單細胞成像解析基因組組織與動力學</h1>
+        <div class="article-title-en">Single-cell imaging of genome organization and dynamics</div>
+        
+        <div class="authors-section">
+          謝良齊 (Liangqi Xie)* &amp; 劉哲 (Zhe Liu)**
+        </div>
+
+        <div class="author-meta">
+          美國霍華休斯醫學研究所 珍妮莉亞研究園區（Janelia Research Campus, Howard Hughes Medical Institute, Ashburn, VA, USA）<br>
+          * 通訊作者：Tel: +1 571 2094000 3337; E-mail: <a href="mailto:xiel@janelia.hhmi.org">xiel@janelia.hhmi.org</a><br>
+          ** 通訊作者：Tel: +1 571 2094212; E-mail: <a href="mailto:liuz11@janelia.hhmi.org">liuz11@janelia.hhmi.org</a>
+        </div>
+
+        <div class="meta-doi">
+          <strong>DOI：</strong><a href="https://doi.org/10.15252/msb.20209653" target="_blank" rel="noopener">10.15252/msb.20209653</a> ｜ 
+          <strong>文獻編號：</strong>Mol Syst Biol. (2021) 17: e9653 ｜ 
+          <strong>收稿日期：</strong>2021年1月25日 ｜ 
+          <strong>接受日期：</strong>2021年4月23日 ｜ 
+          <strong>授權條款：</strong>CC BY 4.0 國際開放取用
+        </div>
+      </header>
+
+      <!-- Abstract -->
+      <section class="abstract-box" id="abstract">
+        <h2>📌 摘要 (Abstract)</h2>
+        <p>
+          探究基因組摺疊的架構、機制與動力學，對於我們理解基因組在維持體內平衡（homeostasis）與疾病發生過程中的功能至關重要。大多數染色體構型捕獲（chromosome conformation capture, 3C）研究都是以細胞族群平均以及時間平均的「靜態快照（snapshots）」來剖析基因組架構，因此在揭示單細胞水準下的 3D 細胞核組織與動力學方面能力有限。在此，我們綜述從光學顯微鏡（light microscopy）到電子顯微鏡（electron microscopy）等新興成像技術，這些技術使研究人員得以在高空間與時間解析度下探索基因組摺疊與動力學。這些研究的成果與基因組學數據相輔相成，揭示了基因組空間排列的基本規律，以及其與細胞核內多樣生物學活性之間的潛在功能聯繫。
+        </p>
+        <div class="keywords-line">
+          <strong>關鍵詞 (Keywords)：</strong>染色質動力學 (chromatin dynamics)；基因組組織 (genome organization)；成像技術 (imaging)；單細胞 (single cell)；超高解析度 (super-resolution)<br>
+          <strong>學科分類 (Subject Categories)：</strong>染色質、轉錄與基因組學 (Chromatin, Transcription &amp; Genomics)
+        </div>
+      </section>
+
+      <!-- Table of Contents -->
+      <nav class="toc-box">
+        <h3>📑 本文目錄 (Table of Contents)</h3>
+        <ul class="toc-list">
+          <li><a href="#introduction">1. 引言 (Introduction)</a></li>
+          <li><a href="#imaging-spatial">2. 基因組空間組織的成像</a></li>
+          <li><a href="#fluorescence-lm">3. 螢光光學顯微技術 (Fluorescence LM)</a></li>
+          <li><a href="#methods-table">4. 表 1：主要成像方法清單</a></li>
+          <li><a href="#smlm">5. 單分子定位顯微技術 (SMLM)</a></li>
+          <li><a href="#oligostorm">6. OligoSTORM 及其衍生技術 (ORCA, Hi-M)</a></li>
+          <li><a href="#atac-palm">7. 3D ATAC-PALM</a></li>
+          <li><a href="#sim">8. 結構光照明顯微技術 (SIM)</a></li>
+          <li><a href="#sted">9. 受激發射損耗顯微技術 (STED)</a></li>
+          <li><a href="#minflux">10. MINFLUX 極小發射通量顯微術</a></li>
+          <li><a href="#em">11. 電子顯微技術 (EM: ChromEMT, FIB-SEM)</a></li>
+          <li><a href="#clem">12. 相關光學與電子顯微技術 (CLEM)</a></li>
+          <li><a href="#live-imaging-genome">13. 活細胞基因組成像 (Live Cell Imaging)</a></li>
+          <li><a href="#live-chromatin-dynamics">14. 活細胞染色質動力學成像</a></li>
+          <li><a href="#mechanisms">15. 基因組組織的機制：環與 TADs</a></li>
+          <li><a href="#compartments">16. 基因組組織的機制：染色質區室 (Compartments)</a></li>
+          <li><a href="#functional-implications">17. 基因組結構與動力學的功能意涵</a></li>
+          <li><a href="#perspectives">18. 未來展望與挑戰 (Perspective)</a></li>
+          <li><a href="#acknowledgements">19. 致謝與利益衝突聲明</a></li>
+          <li><a href="#references">20. 參考文獻 (References)</a></li>
+        </ul>
+      </nav>
+
+      <!-- Section 1: Introduction -->
+      <section id="introduction">
+        <h2 class="section-heading">
+          <span>1. 引言</span>
+          <span class="section-heading-en">Introduction</span>
+        </h2>
+        <p>
+          真核細胞核是一個高度複雜的生物系統，以染色質（chromatin）的形式承載著基因組 DNA。無數的調控因子（蛋白質、RNA、代謝物等）駐留在細胞核內，參與解碼、傳遞和維護遺傳信息的各項生物學活性（即轉錄、DNA 複製與 DNA 修復）。
+        </p>
+        <p>
+          總長度約為 2 公尺的人類基因組是如何纏繞在核小體上，並進一步摺疊成染色體的，這在細胞生物學中長期以來一直是個未解之謎。在過去數十年間，基因組組織主要透過基於染色質構型捕獲（chromatin conformation capture, 3C）及其衍生技術（例如 4C、5C、Hi-C、Micro-C；Dekker et al, 2002; de Wit &amp; de Laat, 2012; Hsieh et al, 2015; Dekker &amp; Mirny, 2016）的基因組學方法進行了廣泛探測。在基於 3C 的檢測中，兩個基因組位置之間的「距離」是透過化學交聯和核酸酶剪切後的接觸頻率（contact frequency）或鄰近連接機率（proximity-ligation probability）來估算的。基於 3C 技術的一個獨特優勢在於序列信息內在嵌入在數據中，並且可以並行測量數百萬對基因座間的接觸頻率。因此，這些技術為跨越廣泛長度尺度的染色體摺疊提供了重要見解（<strong>圖 1</strong>）。
+        </p>
+        <p>
+          具體而言，研究發現染色體被組織成兆鹼基對（Mbp）大小的活性（A）和非活性（B）區室（compartments），這些區室進一步摺疊成亞 Mbp 大小的拓撲相關結構域（topologically associating domains, TADs），然後再摺疊成更小的接觸環（contact loops）（Lieberman-Aiden et al, 2009; Dixon et al, 2012; Nora et al, 2012; Sexton et al, 2012; Rao et al, 2014）。區室與染色質狀態特異性的表觀遺傳標記密切相關，而 TAD 似乎將染色質相互作用（例如增強子與啟動子之間的相互作用）限制在其由會聚性（convergent）CTCF 位點所界定的邊界之內。接觸環被認為是由黏連蛋白環（Cohesin ring）驅動的環擠壓機制（loop extrusion mechanism）所形成的（Alipour &amp; Marko, 2012; Sanborn et al, 2015; Fudenberg et al, 2016）。最近，透過結合染色質免疫沉澱與鄰近連接，研究人員構建了特定蛋白質介導的染色質接觸圖譜（Tang et al, 2015; Mumbach et al, 2016）。讀者可參閱幾篇優秀的綜述，以全面了解這些基因組學研究的概念、方法與見解（Dekker &amp; Mirny, 2016; Yu &amp; Ren, 2017; Rowley &amp; Corces, 2018; Kempfer &amp; Pombo, 2020; McCord et al, 2020）。
+        </p>
+        <p>
+          然而，基於 3C 的方法測得的成對接觸頻率並不總是與基因座對（loci pairs）的物理距離嚴格相關（Williamson et al, 2014）。這引發了一種耐人尋味的可能性：化學交聯伴隨的非線性效應、異質染色質環境中鄰近連接效率的波動，以及非平衡環擠壓動力學，都可能會阻礙從基因組學數據忠實重建 3D 空間基因組架構（Fudenberg &amp; Imakaev, 2017）。此外，近期的單細胞 Hi-C 檢測揭示了各個細胞之間染色質結構具有極大的異質性，並發現 TAD 是在族群平均之後才重組呈現的結構（Bintu et al, 2018），這意味著基於 3C 的技術主要捕捉的是基因組構型的細胞族群與時間平均「快照」。
+        </p>
+        <p>
+          值得一提的是，目前已有幾種免連接（ligation-free）的基因組學方法被開發出來，透過對薄冷凍切片細胞核進行定序（GAM；Beagrie et al, 2017; preprint: Fiorillo et al, 2020）、DNA-染色質複合物分析（SPRITE；Quinodoz et al, 2018; Zheng et al, 2019）以及基於鄰近度的酶修飾（DamID, TSA-Seq, GPSeq 等；van Steensel &amp; Belmont, 2017; Chen et al, 2018b; Girelli et al, 2020），來繪製高階染色質相互作用及其相對於細胞核地標（例如核膜與核體）的空間定位。然而，這些方法仍然涉及細胞的切片或破壞，並且依賴統計模型來間接推斷細胞核內的染色質排列。
+        </p>
+        <p>
+          為了克服這些限制，新興的顯微鏡方法應運而生，能夠直接在固定樣本中觀察基因組特徵，並在活細胞中追蹤染色質動力學。這些研究的成果開始拼湊出單細胞層面的 3D 基因組拓撲結構，與基因組學數據相互補充，揭示了支配基因組組織與功能的新見解。
+        </p>
+      </section>
+
+      <!-- Section 2: Imaging the spatial organization of the genome -->
+      <section id="imaging-spatial">
+        <h2 class="section-heading">
+          <span>2. 基因組空間組織的成像</span>
+          <span class="section-heading-en">Imaging the spatial organization of the genome</span>
+        </h2>
+        <p>
+          光學顯微鏡（light microscopy, LM）與電子顯微鏡（electron microscopy, EM）是研究染色質摺疊不可或缺的工具，這種摺疊發生在跨越數個數量級的廣泛長度尺度上（<strong>圖 1</strong>）。目前不存在一種能同時捕捉所有尺度的通用顯微鏡。光學顯微鏡揭示了染色體（長達約 100 Mbp）會形成微米級的「染色體領域（chromosome territories）」（Cremer &amp; Cremer, 2001, 2010），但由於阿貝繞射極限（Abbe diffraction limit，橫向 xy 方向約 200–300 nm，軸向 z 方向約 600 nm），光學顯微鏡在解析更微小的基因組特徵方面受到限制。
+        </p>
+        <p>
+          電子顯微鏡則可以在分子甚至原子尺度上對結構（例如直徑約 10 nm 的核小體）進行成像。然而，染色質纖維在常用電鏡染色劑中的反差通常很低。因此，在 10 nm 到 200 nm 之間（約 150 bp 到數百千鹼基對 / kbp）存在一個長期的認知空白。正是在這一關鍵尺度範圍內，發生了至關重要的生物學活動，例如染色質成環、核小體聚集緊縮、增強子-啟動子相互作用，以及轉錄與複製機器的組裝。
+        </p>
+        <p>
+          超高解析度成像技術與標記工具的最新發展，以空前的解析度與尺度打破了光學與電子顯微鏡的技術藩籬。在此，我們概述這些技術以及由其衍生的重要概念進展（<strong>表 1</strong>）。
+        </p>
+
+        <!-- Figure 1 -->
+        <figure class="article-figure" id="fig1">
+          <img src="figures/Figure_1.png" alt="圖 1：基因組組織的空間尺度">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 1. 基因組組織的空間尺度 (Spatial scale of genome organization)</div>
+            <p>
+              哺乳動物基因組在不同的空間尺度上呈現出階層式的組織結構。由右至左：DNA 纏繞在組蛋白八聚體上，形成核小體離合群（nucleosome clutches）鏈。染色質纖維摺疊成染色質環（chromatin loops），這些環進一步組織成結構域（例如 TADs）。具有相似染色質狀態和活性的結構域在單條染色體上相互盤繞聚集形成區室（例如活性 A 與非活性 B 區室；為簡化起見，圖中僅顯示一條有絲分裂期染色體）。下方標註了對應的物理尺度與基因組距離，以及適用於探測相應尺度的顯微鏡方法（廣視野顯微鏡 Wide-field、共軛焦 Confocal、SIM/Airyscan、PALM/STORM/PAINT、STED、MINFLUX 與電子顯微鏡 EM）。
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 3: Fluorescence LM -->
+      <section id="fluorescence-lm">
+        <h2 class="section-heading">
+          <span>3. 螢光光學顯微技術</span>
+          <span class="section-heading-en">Fluorescence LM</span>
+        </h2>
+        <p>
+          基因編碼螢光蛋白、自標記標籤（self-labeling tags）、高親和力試劑以及有機螢光染料的相繼問世，使螢光光學顯微鏡成為現代生物學研究的強大工具，這主要歸功於其進行非侵入性活體成像的能力以及卓越的標記專一性（Liu et al, 2015）。特定的基因組 DNA 標記可藉由 DNA 螢光原位雜交（DNA fluorescence in situ hybridization, FISH）實現，該技術在化學固定的細胞中將序列特異性、帶有螢光標記的 DNA 探針與基因組雜交。DNA FISH 能夠直接測量基因組位點之間的 3D 空間物理距離，以及 DNA 相對於核內地標結構（如核纖層、核仁等）的空間定位。
+        </p>
+        <p>
+          最近開發的高通量 DNA FISH 平台（HIPMap）可在單細胞層面大規模研究基因定位。研究發現染色體定位受到細胞核結構組分（如核膜、著絲粒）、染色質重塑複合體和 DNA 複製機器的調節（Shachar et al, 2015），且單細胞中的空間基因組組織具有高度異質性，在 Hi-C 檢測到的兩個「相互作用」位點之間，共定位的機率很低（以 350 nm 為閾值時 &lt;30%）（Finn et al, 2019）。這些結果與先前的單細胞 Hi-C 結果一致，即在環和 TAD 層面上，基因組摺疊本質上都存在變異（Stevens et al, 2017）。為了更好地保存結構，DNA FISH 與 Tokuyasu 冷凍切片技術結合（CryoFISH），用於對 HoxB 基因座（~700 kb）成像，揭示了與活性和待命（poised）染色質狀態相關的同型接觸（homotypic contacts）（Barbieri et al, 2017）。CryoFISH 還檢測到廣泛的染色體互相穿插交織（intermingling）（Branco &amp; Pombo, 2006; Simonis et al, 2006），顯示染色體「領域」之間存在豐富的反式接觸（trans-contacts），這與其他基因組學研究的結果相符（Loviglio et al, 2017; Tan et al, 2018; Monahan et al, 2019）。
+        </p>
+        <p>
+          DNA FISH 技術的另一項進展是發明了一種新型 DNA 探針。具體而言，傳統的 DNA FISH 探針通常是由 BAC 或 PCR 衍生的長雙鏈基因組片段（長度達數十至數百 kbp；Solovei &amp; Cremer, 2010; Bienko et al, 2013），難以解析微細的基因組特徵，例如增強子、絕緣子和啟動子（通常大小約 200 bp）。近期的探針設計（稱為 Oligopaints）將合成化學與分子生物學相結合，產生了大量短小且經過熱力學微調的單鏈寡核苷酸庫。這項技術使研究人員能夠在可調控的雜交條件下，以靈活的長度尺度（~5 kb 到數個 Mbp）標記染色體片段，甚至能基於單核苷酸多態性（SNP）對同源染色體進行染色（Beliveau et al, 2012, 2015）。Oligopaint 探針的高密度標記滿足了奈奎斯特取樣準則（Nyquist sampling criteria），實現了超越繞射極限的染色質結構重建。多重序列 Oligopaints 也已被開發用於在單細胞中對跨多條染色體的 TAD 結構進行成像。研究發現 TAD 之間的平均空間距離與 Hi-C 接觸頻率高度相關，交叉驗證了群體 Hi-C 的結果（Wang et al, 2016）。
+        </p>
+        <p>
+          雖然雷射共軛焦掃描顯微鏡及其變體提高了空間解析度，但其改善程度通常有限（Huff, 2015）。近年來，基於超高解析度（super-resolution, SR）成像的技術已被開發用於在單細胞中研究超越繞射極限的基因組組織。SR 顯微鏡大致可分為單分子定位顯微技術（single-molecule localization-based microscopy, SMLM，包括 PALM/STORM 等）、結構光照明顯微技術（structured illumination microscopy, SIM）以及受激發射損耗顯微技術（stimulated emission depletion microscopy, STED）（Liu et al, 2015）。
+        </p>
+      </section>
+
+      <!-- Section 4: Table 1 -->
+      <section id="methods-table">
+        <h2 class="section-heading">
+          <span>4. 研究 3D 基因組組織與動力學的主要成像方法</span>
+          <span class="section-heading-en">Table 1. List of major imaging methods</span>
+        </h2>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>方法名稱 (Methods)</th>
+                <th>方法描述 (Description)</th>
+                <th>實驗通量 (Throughput)</th>
+                <th>顯微鏡類型／解析度 (Microscope / Resolution)</th>
+                <th>測量指標 (Measurements)</th>
+                <th>代表性文獻 (References)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Category 1 -->
+              <tr class="table-category-header">
+                <td colspan="6">螢光光學顯微鏡 (Fluorescence Light Microscopy)</td>
+              </tr>
+              <tr>
+                <td><strong>3D FISH</strong></td>
+                <td>利用 BAC / 粘粒 (fosmid) / PCR 衍生的雙鏈 DNA 探針進行原位雜交</td>
+                <td>數十至數百個細胞</td>
+                <td>共軛焦顯微鏡 (Confocal)</td>
+                <td>基因定位、3D 空間距離</td>
+                <td>Solovei and Cremer (2010), Bienko et al (2013)</td>
+              </tr>
+              <tr>
+                <td><strong>HIPMap</strong></td>
+                <td>高通量 FISH，配合自動化影像擷取與統計分析</td>
+                <td>數百個細胞</td>
+                <td>Opera 共軛焦高通量成像系統</td>
+                <td>基因定位、3D 空間距離</td>
+                <td>Shachar et al (2015)</td>
+              </tr>
+              <tr>
+                <td><strong>CryoFISH</strong></td>
+                <td>Tokuyasu 冷凍超薄切片 + 2D 原位雜交</td>
+                <td>數十至數百個細胞</td>
+                <td>共軛焦顯微鏡 (Confocal)</td>
+                <td>高解析度 2D 距離</td>
+                <td>Branco and Pombo (2006), Barbieri et al (2017)</td>
+              </tr>
+              <tr>
+                <td><strong>OligoSTORM</strong></td>
+                <td>Oligopaint（單鏈探針）+ STORM；大步長（30 kbp–1 Mbp）</td>
+                <td>數十至數百個細胞</td>
+                <td>STORM，超高解析度</td>
+                <td>結構域體積、密度、表面積、結構域重疊</td>
+                <td>Beliveau et al (2015), Wang et al (2016), Bintu et al (2018), Nir et al (2018)</td>
+              </tr>
+              <tr>
+                <td><strong>OligoDNA-PAINT</strong></td>
+                <td>Oligopaint + DNA-PAINT</td>
+                <td>數十個細胞</td>
+                <td>DNA-PAINT，超高解析度</td>
+                <td>奈米級結構域構造</td>
+                <td>Beliveau et al (2015)</td>
+              </tr>
+              <tr>
+                <td><strong>ORCA</strong></td>
+                <td>Oligopaint + 條碼化 + 循序成像（2–10 kbp 區間）</td>
+                <td>數千個細胞</td>
+                <td>廣視野顯微鏡 + 自動微流體系統</td>
+                <td>染色質摺疊路徑追蹤</td>
+                <td>Mateo et al (2019)</td>
+              </tr>
+              <tr>
+                <td><strong>Hi-M</strong></td>
+                <td>Oligopaint + 條碼化 + 循序成像（~4 kbp 區間）</td>
+                <td>數千個細胞</td>
+                <td>廣視野顯微鏡 + 自動微流體系統</td>
+                <td>染色質摺疊路徑追蹤</td>
+                <td>Cardozo Gizzi et al (2019)</td>
+              </tr>
+              <tr>
+                <td><strong>DNA-MERFISH</strong></td>
+                <td>Oligopaint + 組合式條碼與解碼</td>
+                <td>數千個細胞</td>
+                <td>客製化顯微鏡 + 自動微流體系統</td>
+                <td>全基因組尺度染色質組織</td>
+                <td>Su et al (2020)</td>
+              </tr>
+              <tr>
+                <td><strong>DNA SeqFISH+</strong></td>
+                <td>Oligopaint + 組合式條碼與解碼</td>
+                <td>數千個細胞</td>
+                <td>轉盤共軛焦 (Spinning disk) + 自動微流體系統</td>
+                <td>基因組規模成像（~1 Mb）與染色質摺疊（~25 kb）</td>
+                <td>Takei et al (2021)</td>
+              </tr>
+              <tr>
+                <td><strong>ATAC-see</strong></td>
+                <td>轉座酶輔助將螢光探針整合至可及性染色質中</td>
+                <td>數十至數百個細胞</td>
+                <td>共軛焦顯微鏡 (Confocal)</td>
+                <td>不同細胞類型與細胞週期中可及染色質的總體模式</td>
+                <td>Chen et al (2016)</td>
+              </tr>
+              <tr>
+                <td><strong>ATAC-PALM</strong></td>
+                <td>轉座酶輔助整合光活化螢光探針 + 基於 LLSM 的 PALM 成像</td>
+                <td>數十個細胞</td>
+                <td>3D 全核超高解析度（xy ~ 20 nm, z ~ 50 nm）</td>
+                <td>可及染色質結構域 (ACDs) 架構（大小、形狀、密度、連通性）</td>
+                <td>Xie et al (2020)</td>
+              </tr>
+              <tr>
+                <td><strong>3D-SIM</strong></td>
+                <td>結構化照明圖案，莫爾條紋 (Moiré fringes)</td>
+                <td>數十至數百個細胞</td>
+                <td>約 2 倍解析度提升（xy ~ 100 nm）</td>
+                <td>染色質與細胞核架構</td>
+                <td>Schermelleh et al (2008), Miron et al (2020)</td>
+              </tr>
+              <tr>
+                <td><strong>STED</strong></td>
+                <td>甜甜圈狀光束抑制螢光，僅甜甜圈中心保留發光</td>
+                <td>數十個細胞</td>
+                <td>點掃描，xy ~ 50 nm</td>
+                <td>基因組組織蛋白、染色質調控因子奈米簇</td>
+                <td>Gu et al (2020)</td>
+              </tr>
+              <tr>
+                <td><strong>MINFLUX</strong></td>
+                <td>隨機光活化，甜甜圈狀光束在中心激發螢光極小值</td>
+                <td>數十個細胞</td>
+                <td>分子級解析度（xy ~ 1–3 nm）</td>
+                <td>奈米級超微結構與超快追蹤（~10 μs）</td>
+                <td>Balzarotti et al (2017)</td>
+              </tr>
+
+              <!-- Category 2 -->
+              <tr class="table-category-header">
+                <td colspan="6">電子顯微鏡 (Electron Microscopy)</td>
+              </tr>
+              <tr>
+                <td><strong>ChromEMT</strong></td>
+                <td>DRAQ5 結合併光敏化染色質 DNA，接著進行 SEM 與斷層成像</td>
+                <td>數十個細胞</td>
+                <td>SEM 與斷層成像技術 (Tomography)</td>
+                <td>染色體原位超微結構，5–24 nm 核小體鏈</td>
+                <td>Ou et al (2017)</td>
+              </tr>
+              <tr>
+                <td><strong>FIB-SEM</strong></td>
+                <td>鎵離子反覆表面研磨銑削 + SEM 成像</td>
+                <td>數十個細胞</td>
+                <td>SEM（xyz 各向同性 ~4–8 nm）</td>
+                <td>細胞超微結構、染色質結構域</td>
+                <td>Miron et al (2020)</td>
+              </tr>
+              <tr>
+                <td><strong>3D-EMISH</strong></td>
+                <td>冷凍切片 + FISH + EM + 3D 重建</td>
+                <td>數百個細胞</td>
+                <td>掃描電鏡 (SEM)，提升 z 解析度</td>
+                <td>1.7 Mbp 染色質摺疊軌跡</td>
+                <td>Trzaskoma et al (2020)</td>
+              </tr>
+
+              <!-- Category 3 -->
+              <tr class="table-category-header">
+                <td colspan="6">相關光學與電子顯微鏡 (Correlative Light and Electron Microscopy, CLEM)</td>
+              </tr>
+              <tr>
+                <td><strong>Correlative Cryo-SR / FIB-SEM</strong></td>
+                <td>低溫冷凍固定，超高解析光學顯微成像後進行對位 FIB-SEM 成像</td>
+                <td>數十個細胞</td>
+                <td>低溫 SIM/PALM，FIB-SEM（xyz ~ 4–8 nm）</td>
+                <td>不同細胞類型中的真染色質與異染色質空間分佈</td>
+                <td>Hoffman et al (2020)</td>
+              </tr>
+
+              <!-- Category 4 -->
+              <tr class="table-category-header">
+                <td colspan="6">活細胞成像 (Live Cell Imaging)</td>
+              </tr>
+              <tr>
+                <td><strong>SMT (單分子追蹤)</strong></td>
+                <td>利用自標記標籤進行稀疏標記並即時追蹤</td>
+                <td>數十個細胞</td>
+                <td>HILO 或 TIRF，單分子解析度</td>
+                <td>染色質調控因子擴散、靶標搜尋與結合動力學</td>
+                <td>Mazza et al (2012), Gebhardt et al (2013), Chen et al (2014b), Xie et al (2017), Hansen et al (2017)</td>
+              </tr>
+              <tr>
+                <td><strong>染色質追蹤 (Chromatin tracking)</strong></td>
+                <td>非編輯式（CRISPR/Cas9）或編輯式（DNA 重複陣列：LacO, TetO 等）</td>
+                <td>數十至數百個細胞</td>
+                <td>轉盤共軛焦、Airyscan FAST、SIM、LLSM</td>
+                <td>染色質移動性與位點相互作用</td>
+                <td>Chen et al (2013), Ochiai et al (2015), Chen et al (2018a), Alexander et al (2019)</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="table-notes">
+            <strong>專有名詞縮寫對照：</strong><br>
+            <strong>3D-EMISH</strong>: 結合原位雜交的連續塊面掃描電鏡 (serial block-face scanning electron microscopy with in situ hybridization); 
+            <strong>3D-SIM</strong>: 3D 結構光照明顯微鏡 (3D structured illumination microscopy); 
+            <strong>ATAC-PALM</strong>: 結合轉座酶可及染色質檢測與光活化定位顯微術 (assay of transposase-accessible chromatin with photoactivated localization microscopy); 
+            <strong>ATAC-see</strong>: 轉座酶可及染色質視覺化檢測 (assay of transposase-accessible chromatin with visualization); 
+            <strong>ChromEMT</strong>: 染色體電鏡斷層掃描技術 (chromosome EM tomography); 
+            <strong>Cryo-SR</strong>: 低溫超高解析度顯微術 (cryo super-resolution microscopy); 
+            <strong>DNA SeqFISH+</strong>: DNA 循序螢光原位雜交+ (DNA sequential FISH); 
+            <strong>DNA-PAINT</strong>: 基於 DNA 的奈米形貌積累點成像 (DNA-based point accumulation for imaging in nanoscale topography); 
+            <strong>FIB-SEM</strong>: 聚焦離子束掃描電鏡 (focused ion beam-scanning electron microscopy); 
+            <strong>Hi-M</strong>: 高通量高解析度高覆蓋度顯微技術 (high-throughput, high-resolution, high-coverage microscopy); 
+            <strong>HIPMap</strong>: 高通量成像定位測繪 (high-throughput imaging positioning mapping); 
+            <strong>LLSM</strong>: 晶格光片顯微鏡 (lattice light-sheet microscope); 
+            <strong>MERFISH</strong>: 多重耐錯螢光原位雜交 (multiplexed error-robust FISH); 
+            <strong>MINFLUX</strong>: 極小發射通量顯微術 (minimal emission fluxes); 
+            <strong>ORCA</strong>: 染色質架構光學重建技術 (optical reconstruction of chromatin architecture); 
+            <strong>SMT</strong>: 單分子追蹤 (single-molecule tracking); 
+            <strong>STED</strong>: 受激發射損耗顯微技術 (Stimulated Emission Depletion Microscopy); 
+            <strong>STORM</strong>: 隨機光學重建顯微技術 (Stochastic Optical Reconstruction Microscopy).
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5: SMLM -->
+      <section id="smlm">
+        <h2 class="section-heading">
+          <span>5. 利用單分子定位顯微技術 (SMLM) 進行基因組組織成像</span>
+          <span class="section-heading-en">Imaging genome organization by SMLM</span>
+        </h2>
+        <p>
+          隨著光活化與光切換螢光團的發現（Patterson, 2002; Bates et al, 2005），SMLM 被開發出來，以達到遠低於繞射極限的解析度（Betzig, 1995; Betzig et al, 2006; Hess et al, 2006; Rust et al, 2006）。SMLM 提升空間解析度（xy 方向約 20 nm，z 方向約 50 nm）的能力依賴於兩個關鍵步驟——在高密度標記樣本中對單個分子進行稀疏隔離，以及確定其質心定位。底層結構是根據定位精度和空間中的定位密度分佈進行重建的（Legant et al, 2016）。在此，我們回顧利用基於 SMLM 的技術研究 3D 基因組組織的最新進展。
+        </p>
+      </section>
+
+      <!-- Section 6: OligoSTORM and its variants -->
+      <section id="oligostorm">
+        <h2 class="section-heading">
+          <span>6. OligoSTORM 及其衍生技術</span>
+          <span class="section-heading-en">OligoSTORM and its variants</span>
+        </h2>
+        <p>
+          隨機光學重建顯微技術（STORM）利用光切換螢光團的隨機活化來實現單分子隔離與定位（Rust et al, 2006; Bates et al, 2007）。此類螢光團通常連接至親和試劑（一抗或二抗）以進行標記。組蛋白 H2B 的 STORM 成像顯示，核小體組裝成異質性的「離合群（clutches）」（大小約數十至數百奈米；Ricci et al, 2015）。有趣的是，與分化細胞相比，胚胎幹細胞（ESCs）中的離合群密度較低，這與電子光譜成像所揭示的 ESCs 中富含 10 nm 可及性染色質網狀結構的現象一致（Fussner et al, 2010）。
+        </p>
+        <p>
+          光切換螢光團也可以偶聯到帶有條碼的 Oligopaints 探針上進行 STORM 成像（稱為 OligoSTORM），其解析度可達 ~20–50 nm（Beliveau et al, 2015），顯著改善了距離測量，並實現了對結構域體積、密度、球形度、重疊度等參數的定量分析（Boettiger &amp; Murphy, 2020）。
+        </p>
+        <p>
+          OligoSTORM 被用於對果蠅體內具有不同表觀遺傳狀態（活性、非活性、抑制性）的染色質片段（~10–500 kbp）進行成像（Boettiger et al, 2016）。與早期的生化和傳統 FISH 測量結果一致（Gilbert et al, 2004），活性染色質去濃縮（de-condenses）程度最高，這可能有助於調控因子的接觸。相反地，被抑制的染色質具有最高的濃縮度，並且與鄰近的活性結構域重疊極少，從而確保了調控因子進入受限並實現穩健的基因壓制。在以 100–1000 kbp 步長對 8 Mbp 人類染色體進行 OligoSTORM 成像時也觀察到了類似現象（Nir et al, 2018）。
+        </p>
+        <p>
+          OligoSTORM 還被用於以 ~30 kbp 的區間步長追蹤人類細胞中 ~1–2 Mbp 的染色體片段（Bintu et al, 2018），結果表明染色質纖維被組織成球狀結構域（稱為類 TAD 結構域，TAD-like domains），其直徑達數百奈米，這與果蠅和小鼠細胞中的結果一致（Szabo et al, 2018, 2020）。研究還發現，類 TAD 結構域之間的邊界位置是多變的，在某些但非全部 CTCF 結合位點處具有較高的邊界出現機率，這表明在 Hi-C 基因組研究中由 CTCF 定義的 TAD 邊界很可能是細胞族群平均的結果。或許最令人驚訝的結果是，透過急性降解 Cohesin 來破壞環擠壓過程，並不會改變類 TAD 結構域的盛行率，而只會降低結構域邊界的定位機率，這表明必定存在不依賴 Cohesin 的機制在起作用以組織此類結構（Bintu et al, 2018）。
+        </p>
+        <p>
+          染色質架構光學重建技術（ORCA）與 Hi-M（高通量、高解析度、高覆蓋度顯微技術）利用更小的 Oligopaint 探針片段（~2–10 kbp）和依序質心定位來對微細尺度的染色質摺疊進行成像（Cardozo Gizzi et al, 2019, 2020; Mateo et al, 2019）。ORCA 與 RNA FISH 結合，在果蠅胚胎中以 10 kbp 解析度探測了 700 kbp 雙胸複合體（bithorax complex, BX-C）區域內的染色質摺疊與基因轉錄之間的關係，並以 2 kbp 解析度分析了 130 kbp 的子片段（Mateo et al, 2019）（<strong>圖 2A，左下圖</strong>）。這些高解析度且高通量的檢測（涵蓋數百至數千個細胞）使研究人員能夠在單細胞甚至組織背景下探討關於增強子-啟動子溝通（~數十 kbp）的長期謎題。令人驚訝的是，研究發現 BX-C 基因啟動子與已知增強子的空間鄰近程度與轉錄之間僅表現出微弱的關聯，這與另一篇顯示穩定的增強子-啟動子接觸與基因活化緊密偶聯的報告不同（Chen et al, 2018a）。
+        </p>
+        <p>
+          Oligopaints 的龐大條碼容量賦予了大規模高解析度染色質成像的能力。近來，超多重 Oligopaints 整合了 RNA FISH 和蛋白質免疫螢光，在高空間解析度下繪製了全基因組規模的染色質組織和轉錄組（Su et al, 2020）。這些結果驗證了先前報導的轉錄狀態與 A/B 區室以及細胞核地標之間的關聯（<strong>圖 2A，右下圖</strong>）。有趣的是，研究發現跨染色體（trans-chromosomal）和長距離（&gt;75 Mbp）的順式染色體相互作用優先發生在活性區室之間，這表明活性染色質特異的調控作用介導了這些接觸。最近，另一項多模態成像研究（結合 DNA SeqFISH+、RNA SeqFISH 和抗體寡核苷酸偶聯物）探測了單細胞中的染色質結構、染色質狀態、核體和基因表達（Takei et al, 2021），揭示了表觀遺傳標記的組合可以定義出特定的細胞核微區，且活性基因預先定位在這些微區的表面附近。
+        </p>
+        <p>
+          總之，基於 Oligopaint 的成像方法、OligoSTORM 以及 DNA-PAINT（Jungmann et al, 2010; Beliveau et al, 2015），當與用於連續多輪雜交的自動微流體系統相結合時，實現了原位「空間基因組學（spatial genomics）」研究，以剖析基因組組織與基因調控之間的結構-功能關係。值得注意的是，Oligopaints 測得的成對物理距離與基於族群的 Hi-C 方法所得的接觸頻率矩陣吻合良好（Wang et al, 2016; Bintu et al, 2018; Cardozo Gizzi et al, 2019; Mateo et al, 2019），儘管皮爾森相關係數的峰值出現在相對較大的基因組距離上（~400–600 nm）（Su et al, 2020），且各染色體的相關性比例關係各不相同（Takei et al, 2021）。
+        </p>
+      </section>
+
+      <!-- Section 7: 3D ATAC-PALM -->
+      <section id="atac-palm">
+        <h2 class="section-heading">
+          <span>7. 3D ATAC-PALM</span>
+          <span class="section-heading-en">3D ATAC-PALM</span>
+        </h2>
+        <p>
+          真核基因組中大約有 2–3% 由可及性調控元件（增強子、啟動子、絕緣子等）組成，這些元件對於細胞類型特異性基因表達至關重要（Levine et al, 2014; Klemm et al, 2019）。轉座酶可及染色質檢測（assay for transposase-accessible chromatin, ATAC）被開發用於高效率標記基因組中的可及區域（Buenrostro et al, 2013）。具體而言，ATAC 利用高活性轉座酶（Tn5）將 DNA 探針高密度地插入可及染色質中（Adey et al, 2010）。DNA 探針可以與定序接頭或螢光染料偶聯，從而在線性基因組（ATAC-seq）或細胞核空間中（ATAC-see）繪製可及染色質位點（Buenrostro et al, 2013, 2015; Chen et al, 2016）。有趣的是，ATAC-see 揭示了在人類嗜中性球中，可及染色質在核周緣呈現非尋常的富集，以協調構成先天免疫基礎的染色質擠出釋放過程（Chen et al, 2016）。
+        </p>
+        <p>
+          然而，繞射極限阻礙了 ATAC-see 精確定位調控 DNA 元件並在奈米尺度上重建可及基因組的 3D 結構。為了克服這一限制，我們最近開發了一種超高解析度成像平台——3D ATAC-PALM，該平台將轉座子生物化學與光活化 Janelia Fluor 549（PA-JF549）（Grimm et al, 2016）以及晶格光片顯微術（LLSM）（Xie et al, 2020）相結合（<strong>圖 2B</strong>）。在此配置中，超薄的晶格光片（~500 nm）（Chen et al, 2014a）透過消除焦外背景和光漂白，實現了光子預算在 3D 單分子定位中的高效利用。3D ATAC-PALM 克服了其他 3D SMLM 技術軸向範圍過窄（1–4 µm）的缺陷（Huang et al, 2008; Pavani et al, 2009; Abrahamsson et al, 2013）。結合基於柱狀透鏡的光學散光技術，PA-JF549 的高光子產額確保了高精度定位（xy 方向約 20 nm，z 方向約 50 nm）和可及基因組的 3D 重建。與 DNA FISH 不同，溫和且非變性的 ATAC 標記條件（37°C，中性 pH）可以最大限度地減少對基因組原生結構的擾動。
+        </p>
+        <p>
+          透過多種演算法分析 3D ATAC-PALM 數據，我們發現可及基因組組織成具有特徵大小和空間聚集密度的團塊，稱為可及染色質結構域（accessible chromatin domains, ACDs）（<strong>圖 2B</strong>）。3D ATAC-PALM 與多模態成像相容，可同時檢測 RNA 和蛋白質，從而揭示 ACDs 在空間上與活性區室共定位、包涵活躍轉錄的基因，並與異染色質在空間上相互隔離。結合遺傳學擾動，3D ATAC-PALM 揭示了 CTCF 的缺失會導致可及染色質的聚集與濃縮程度增加，這可能是由於 Cohesin 不受約束的環擠壓所致（Xie et al, 2020）。這一結果與基因組學數據一致，即 CTCF 的去除會破壞環結構域中的局部絕緣性（Nora et al, 2017）。
+        </p>
+
+        <!-- Figure 2 -->
+        <figure class="article-figure" id="fig2">
+          <img src="figures/Figure_2.png" alt="圖 2：超高解析度與電子顯微鏡揭示的基因組組織">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 2. 利用超高解析度顯微鏡與電子顯微鏡揭示的基因組組織 (Genome organization revealed by super-resolution and electron microscopy)</div>
+            <p>
+              <strong>(A) 利用 Oligopaint DNA FISH 探測染色質摺疊。</strong>（上圖）ORCA 中循序雜交方法的原理示意圖。基因組標靶被分成微小的 DNA 片段，並與帶有不同條碼的 Oligopaint 探針雜交。每個條碼依序被互補的螢光讀出探針結合、成像，隨後以酶切移除。分段 DNA 片段的質心用於重建染色質結構（取自 Mateo et al, 2019）。（左下圖）上述方法擴展至以較小區間對數個 Mbp 區室成像（左下）以及以較大區間對整條染色體成像（右下圖；取自 Su et al, 2020）。<br>
+              <strong>(B) 利用 3D ATAC-PALM 對可及基因組架構進行成像。</strong>（上圖）偶聯光活化螢光團的 Tn5 轉座子共價插入可及基因組位點。（下圖）單個胚胎幹細胞（ESC）中最終 3D 重建的可及基因組構型。<br>
+              <strong>(C) DAPI 標記染色質的 3D-SIM 成像</strong>顯示出染色質結構域（chromatin domains, CDs）的曲線鏈（取自 Miron et al, 2020）。<br>
+              <strong>(D) 小鼠 ESCs 中結合孔雀石綠螢光原的 dL5 胜肽標記 CTCF。</strong>左上為共軛焦影像；右上為同一細胞的 STED 影像（橫向解析度約 65 nm）；下圖為 STED 影像的放大視圖（取自 Gu et al, 2020）。<br>
+              <strong>(E) ChromEMT 揭示核內 5–24 nm 各種密度的核小體鏈。</strong>上圖為有絲分裂期染色體；下圖為間期染色體。左側為單個斷層切片，右側為著色渲染的染色質鏈（取自 Ou et al, 2017）。<br>
+              <strong>(F) 冷凍保存 HeLa 細胞在 4 nm 各向同性解析度下的 FIB-SEM 成像。</strong>比例尺 5 μm。（下圖）兩個方框區域的放大視圖。藍色星號標記 200–300 nm 的核小體聚集簇，具有特徵性的約 10 nm 斑點；藍色箭頭顯示推定的連接鏈片段（取自 Miron et al, 2020）。<br>
+              <strong>(G) 顆粒神經元前驅細胞核的相關 Cryo-SIM 與 FIB-SEM 成像</strong>，其中真染色質（H3.3）與異染色質（HP1）以偽彩編碼標記（取自 Hoffman et al, 2020）。
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 8: SIM -->
+      <section id="sim">
+        <h2 class="section-heading">
+          <span>8. 結構光照明顯微技術</span>
+          <span class="section-heading-en">SIM</span>
+        </h2>
+        <p>
+          結構光照明顯微鏡（SIM）透過使用結構化光圖案照明樣本以超越繞射極限，這會產生莫爾條紋（Moiré fringes），從而透過數學演算法恢復圖像中的較高空間頻率（更微細的細節）（Gustafsson, 2000; Wu &amp; Shroff, 2018）。SIM 通常可使橫向解析度提高 2 倍（xy 方向達到 ~100 nm）。透過引入光柵和空間光調製器的進一步改進，軸向解析度和成像速度得到了進一步提升（Gustafsson et al, 2008; Kner et al, 2009）。SIM 不需要螢光標籤具有光切換或光活化特性，且與其他 SR 技術相比，多色成像更容易實現。這些優勢使得 SIM 廣泛應用於包括細胞核組織成像在內的各種生物學情境中。
+        </p>
+        <p>
+          例如，核周緣的多色 3D-SIM 成像成功解析了嵌入在核纖層網路中的單個核孔複合體（Schermelleh et al, 2008）。3D-SIM 也被用於可視化 X 染色體的組成特徵（活性 vs 非活性巴爾氏體）、染色質結構域聚集簇網路（數百奈米大小）以及染色質間隙（interchromatin lacunae）（Smeets et al, 2014）。DNA、新生 RNA 和 RNA 聚合酶 II（Pol II）的多色 3D-SIM 成像顯示，一個被稱為染色質間區室（interchromatin compartment）的通道網絡從核孔開始向整個核空間擴展（Markaki et al, 2010）。
+        </p>
+        <p>
+          類似地，研究發現染色質形成了由染色質結構域（chromatin domains, CDs）組成的鏈狀網狀結構，其直徑約為 200–300 nm，並與推定的 TADs 共定位（Miron et al, 2020；<strong>圖 2C</strong>）。活性轉錄標記物和架構蛋白往往駐留在 CDs 的外圍，而參與基因沉默的蛋白則富集在內部。同樣地，新生 RNA 或相關的核糖核蛋白（RNPs）優先定位在 CDs 外部的染色質間隙中（Miron et al, 2020），這與另一項研究的結果一致（Shah et al, 2018）。這些結果表明，CDs 可能構成染色體的物理單元，並可能作為分子「篩網（sieves）」，根據大小篩選核內機器以控制其進入調控位點。未來需要更多努力來闡明 CDs 與推定的 TADs 或區室化結構域之間的關係（Rowley &amp; Corces, 2018），以及 CD 形成的物理法則。
+        </p>
+        <p>
+          晶格光片顯微鏡與 SIM 的結合（Chen et al, 2014a）有望實現低光毒性的超高速成像，用於探測活細胞中的基因組組織與動力學。
+        </p>
+      </section>
+
+      <!-- Section 9: STED -->
+      <section id="sted">
+        <h2 class="section-heading">
+          <span>9. 受激發射損耗顯微技術</span>
+          <span class="section-heading-en">STED</span>
+        </h2>
+        <p>
+          受激發射損耗顯微鏡（STED）使用甜甜圈形狀（donut-shaped）的損耗光束來誘導自發螢光發射的受激損耗。這有效地縮小了激發點擴散函數（PSF）的有效大小，並顯著提高空間解析度（Hell &amp; Wichmann, 1994）。STED 保留了共軛焦顯微鏡的點掃描和針孔特徵，同時提高了解析度，而無需像 SIM 或 SMLM 那樣進行繁重的圖像後處理。雷射圖案、掃描速度的進一步技術改良以及儀器商業化，已使 STED 成為探測複雜生物系統的強大工具（Vicidomini et al, 2018）。
+        </p>
+        <p>
+          STED 光束在相量圖（phasor plot）中編碼與檢索空間資訊的可調性，降低了背景雜訊並提高了細胞核亞結構成像的解析度（Sarmento et al, 2018）。STED 顯微鏡最近被用於研究小鼠 ESCs 中的基因組組織蛋白 CTCF（Gu et al, 2020）（<strong>圖 2D</strong>）。在橫向解析度約 65 nm 的條件下，STED 顯微鏡揭示 CTCF 形成 2–8 個分子的奈米簇，其中只有一小部分（~25%）與 Cohesin 偶聯。CTCF 奈米簇在空間上與活性（H3K4me3）和抑制性（H3K27me3）組蛋白修飾共定位，但與 RNA 聚合酶 II 不共定位，這表明 CTCF 介導的染色質接觸與轉錄是空間分離的過程。有趣的是，轉錄抑制似乎會增加 CTCF 的聚集，而這種現象可透過 Cohesin 的降解而逆轉，這表明轉錄在 CTCF 聚集簇中起到了平衡製約的作用。
+        </p>
+      </section>
+
+      <!-- Section 10: MINFLUX -->
+      <section id="minflux">
+        <h2 class="section-heading">
+          <span>10. MINFLUX 極小發射通量顯微術</span>
+          <span class="section-heading-en">MINFLUX</span>
+        </h2>
+        <p>
+          最近，結合 SMLM 和 STED 顯微技術核心概念的 MINFLUX（minimizing fluorescence fluxes，極小發射通量顯微術）被開發出來（Balzarotti et al, 2017）。螢光團每次隨機活化一個。MINFLUX 不是利用最大光子數來定位質心位置，而是利用甜甜圈形狀的激發光束進行追蹤，確定螢光發射通量最小的位置。MINFLUX 實現了低至 ~1–3 nm 的定位精度，且時間解析度提高了兩個數量級（~10 μs）。然而，MINFLUX 每次只能追蹤一個分子，該技術可用於探測活細胞中極快速的染色質動力學和相互作用（例如，增強子-啟動子或瞬時環錨定交互作用）。
+        </p>
+      </section>
+
+      <!-- Section 11: EM -->
+      <section id="em">
+        <h2 class="section-heading">
+          <span>11. 電子顯微技術</span>
+          <span class="section-heading-en">EM</span>
+        </h2>
+        <p>
+          透射電鏡（TEM）或掃描電鏡（SEM）曾被用於體外及固定細胞中染色質架構的成像（Rouquette et al, 2010）。然而，相較於在常規重金屬染色劑下顯著呈現的膜性結構（如粒線體、內質網）或較大的蛋白質結構（如核糖體、緊縮的核小體），富含磷與氮的基因組 DNA 纖維並未被直接標記，在傳統電鏡染色中反差極低。
+        </p>
+        <p>
+          為了克服這一難題，連續塊面掃描電鏡與原位雜交（3D-EMISH）及銀染色相結合，用於檢查 1.7 Mbp 染色質片段的摺疊（Trzaskoma et al, 2020）。另一種稱為 ChromEMT（染色質電鏡斷層掃描術）的方法被開發出來，利用光敏劑（DRAQ5）來增強 DNA 反差並確定染色體超微結構（Ou et al, 2017）。DRAQ5 選擇性結合於 DNA 小溝，在光活化後產生高度局域化、短壽命的單線態氧物種，後者催化二氨基聯苯胺（DAB）聚合以進行局部鋨沉積，從而在電鏡下選擇性顯現 DNA 纖維。由於每個核小體內的 DNA（~146 bp）最多可結合約 14 個 DRAQ5 分子，單個核小體（~10 nm）可以清晰可視化。ChromEMT 揭示了間期和有絲分裂期染色質均被組織成具有異質性局部密度的無序 5–24 nm 纖維鏈，對傳統教科書中將 30 nm 染色質纖維視為原位中間染色質單元的觀點提出了挑戰（<strong>圖 2E</strong>）。
+        </p>
+        <p>
+          最近，聚焦離子束掃描電鏡（FIB-SEM）被用於研究低溫冷凍固定哺乳動物細胞的細胞核組織（Miron et al, 2020）。FIB-SEM 利用反覆的表面層研磨銑削，以 &lt;10 nm 的各向同性解析度實現了超高解析度 3D 全核可視化（Xu et al, 2017）。在四氧化鋨冷凍替換前進行高壓冷凍，確保了最佳的超微結構保存，揭示了尺寸在 ~200–300 nm 範圍內的核小體聚集體組成的染色質結構域（<strong>圖 2F</strong>）。然而，由於對 DNA 的反差較弱，這些高電子密度區域很可能反映的是傳統電鏡研究中觀察到的異染色質或核仁中的組蛋白成分。透過該方法鑑定的染色質結構域平均大小比 ChromEMT 觀察到的幾乎大了一個數量級，這可能是由於樣本製備（冷凍固定 vs 常規固定）或 DNA 標記方式（直接成像 vs 反差增強）的差異所致。將 DRAQ5 染色、冷凍固定與 FIB-SEM 相結合，有望高保真地揭示真染色質和異染色質中的染色質組織。
+        </p>
+      </section>
+
+      <!-- Section 12: CLEM -->
+      <section id="clem">
+        <h2 class="section-heading">
+          <span>12. 相關光學與電子顯微技術</span>
+          <span class="section-heading-en">Correlative light and electron microscopy (CLEM)</span>
+        </h2>
+        <p>
+          為了在超微結構背景下實現蛋白質特異性成像，低溫冷凍 3D 超高解析度（Cryo-SR）成像與塊面電鏡相結合，用於檢查整個細胞體積（Hoffman et al, 2020）。螢光標記的細胞首先在毫秒內於高壓下凍結在玻璃質冰中以保存細胞超微結構，消除了化學固定引起的潛在偽影（Schnell et al, 2012; Teves et al, 2016）。在液氦冷卻的極低溫環境下（-265°C, 8K），典型的螢光蛋白和染料的光漂白顯著減少，增加了儲存在樣本中的光子預算，從而提高了 3D-SIM 和 PALM 成像的空間解析度。最後，同一樣本在 4 或 8 nm 各向同性解析度下進行 3D FIB-SEM 處理，隨後以奈米級精度進行 CLEM 影像配準對齊。
+        </p>
+        <p>
+          該方法用於對小鼠小腦顆粒神經元及其前驅細胞中的染色質結構進行成像，同時標記了真染色質（H3.3-SNAP-JF552）和異染色質（HP1-mEmerald）（<strong>圖 2G</strong>）。將低溫 Cryo-SIM 光學顯微鏡與 FIB-SEM 數據相關聯，可以根據已知的分子標記物（H3.3 或 HP1）對染色質區域進行分類。令人驚訝的是，相關性分析顯示，與前驅細胞相比，分化神經元中富含 H3.3 的異染色質顯著增多，而缺乏 H3.3 的真染色質減少。該研究還揭示了在神經分化過程中真染色質-異染色質邊界變得模糊，這證明了結合 LM 和 EM 來剖析染色質摺疊機制的必要性。
+        </p>
+      </section>
+
+      <!-- Section 13: Live cell imaging of the genome -->
+      <section id="live-imaging-genome">
+        <h2 class="section-heading">
+          <span>13. 活細胞基因組成像</span>
+          <span class="section-heading-en">Live cell imaging of the genome</span>
+        </h2>
+        <p>
+          基因組是一個高度動態的結構，其功能性事件發生的時間尺度跨越數個數量級（<strong>圖 3</strong>）。調控蛋白的擴散非常迅速（微秒級），而與細胞分化相關的基因組變化可能需要數天或數週。在一個細胞週期中，Hi-C 結果顯示區室、TAD 或環在有絲分裂期消失，隨後在 G1 期重新建立（Naumova et al, 2013）。即使在間期，也只有 ~40–50% 的 Cohesin 和 CTCF 分子參與染色質相互作用，其平均停留時間分別約為 20 分鐘和 1 分鐘，這表明 TAD 和環可能動態地形成與斷裂（Hansen et al, 2017）。因此，使用活體成像來研究與基因組組織相關的分子動力學勢在必行（<strong>圖 3</strong>）。
+        </p>
+
+        <!-- Figure 3 -->
+        <figure class="article-figure" id="fig3">
+          <img src="figures/Figure_3.png" alt="圖 3：基因組動力學的時間尺度">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 3. 基因組動力學的時間尺度 (Temporal scale of genome dynamics)</div>
+            <p>
+              哺乳動物細胞核承載著廣泛的功能性事件，各事件具有截然不同的時間動力學特徵。轉錄因子（TF）擴散極快，與染色質的非特異性碰撞是短暫的（微秒至毫秒級）。特異性的 TF-染色質相互作用通常持續數秒至數十秒。增強子到啟動子的相互作用非常動態，處於秒級範圍。CTCF 和 Cohesin 的停留時間分別約為 60 秒和 20 分鐘。轉錄突發（transcription bursts）發生的頻率在分鐘範圍內。染色質結構域在有絲分裂期消失，並在 G1 期重新建立，其壽命為數小時。細胞週期通常需要約 1 天，而細胞分化通常持續數天甚至數週。包括用於 SMT 的廣視野顯微技術適合探測達到毫秒解析度的高速動態事件。共軛焦顯微鏡與 STED 顯微鏡基於點掃描，因此速度較慢。SIM、Airyscan FAST 與轉盤共軛焦具有改進的時間解析度，是適用於活細胞的溫和成像方式。MINFLUX 雖然每次只能追蹤一個分子，但可達到微秒級時間解析度，適用於追蹤極快速事件。晶格光片顯微鏡（LLSM）則特別適合長期的活細胞成像。
+            </p>
+          </figcaption>
+        </figure>
+
+        <p>
+          一種策略是透過調控蛋白因子在細胞核內尋找目標位點的動力學來推斷基因組拓撲結構。在過去十年間，自標記標籤（例如 HaloTag）以及高亮度、耐光且與活細胞相容的有機染料（例如 Janelia Fluor 或 JF 染料）（<strong>圖 4A</strong>）的開發，極大地促進了哺乳動物細胞核內調控蛋白的活細胞單分子追蹤（single-molecule tracking, SMT）（<strong>圖 4B</strong>; Liu et al, 2015）。結合不同類型 DNA 調控元件的轉錄因子（TFs）已在間期和有絲分裂期細胞中透過 SMT 進行了表徵，具有高空間精度（~20 nm）和快速時間動力學（~5–10 ms）（Mazza et al, 2012; Gebhardt et al, 2013; Chen et al, 2014b; Liu et al, 2015; Teves et al, 2016; Xie et al, 2017）。
+        </p>
+        <p>
+          這些研究達成的普遍共識是：位點特異性 TFs 採用以 3D 擴散為主的搜尋模式，期間穿插著與染色質的大量非特異性碰撞，隨後才在同源位點發生相對穩定的結合停留事件（<strong>圖 4C</strong>）。SMT 軌跡的角度分佈反映了 TFs 如何探索局部核幾何構型：c-MYC 採用各向同性（isotropic）的非緊湊搜尋模式，而 P-TEFb 表現出各向異性（anisotropic）的緊湊搜尋模式（Izeddin et al, 2014; <strong>圖 4D</strong>）。藉由利用基於可調控稀疏標記的長期單分子成像，我們觀察到轉錄因子 Sox2 在空間受限的區域內穩定結合並動態跳躍，而 H2B 分子則相對靜止，這表明局部拓撲結構可以將 TF 的運動限制在一定空間內，進而發揮局部基因調控功能（Liu et al, 2018; <strong>圖 4E</strong>）。
+        </p>
+        <p>
+          透過結合運動模糊（motion blur）與晶格光片顯微成像，我們系統性地繪製了活體 ESCs 中長壽命的 Sox2 結合事件（推測為同源增強子）。有趣的是，我們觀察到 Sox2 穩定結合位點形成了 3D 聚集簇，在空間上與異染色質隔離，並與 RNA Pol II 的富集相關聯（Liu et al, 2014; <strong>圖 4F</strong>）。此外，基因組架構蛋白 CTCF 或 Cohesin 的急性降解能顯著促進 Sox2 增強子的空間聚集，並降低 Sox2 的靶向搜尋效率，但會顯著增加其停留時間（preprint: Xie et al, 2019），這可能是由於先前發現的高階協同相互作用增強所致（Chen et al, 2014b; Xie et al, 2017）。
+        </p>
+        <p>
+          TAD 邊界富含 CTCF 結合位點（Dixon et al, 2012）。CTCF 基序的缺失、倒位或突變會破壞染色質環（Sanborn et al, 2015），而異位插入 CTCF 位點則會引入人工合成環（Redolfi et al, 2019）。CTCF 形成空間受限的聚集簇，與 Cohesin 部分相關（Hansen et al, 2017）。為理解 CTCF 簇的功能，SMT 顯示 CTCF 在 ~200 nm 範圍內表現出顯著的各向異性擴散，表明其在狹窄區域內反覆逃逸並彈回。雙色 SMT 與 PALM 成像顯示，該區域可能對應於 CTCF 聚集簇，並提出「藉由在微區內瞬時捕捉而產生各向異性擴散」的模型來解釋此動力學。有趣的是，CTCF 的 RNA 結合域增加了 CTCF 與染色質結合的結合速率（on rate），從而提高了其靶向搜尋效率（Hansen et al, 2020）。
+        </p>
+        <p>
+          正如 CTCF 的 RNA 結合域能加速其結合速率動力學一樣，Sox2 的轉錄活化結構域也可以調節其 3D 目標搜尋並影響染色質結合（Chen et al, 2014b）。這些觀察表明，編碼在非 DNA 結合調控域中的「分子語法（grammars）」調控了靶向搜尋動力學。最近，許多轉錄因子、共因子和 RNA 聚合酶 II 被發現含有內在無序區（intrinsically disordered regions, IDRs），並形成局部高濃度的樞紐（hubs），這些樞紐被認為透過區室化複雜且異質的分子相互作用來實現轉錄調控（Cho et al, 2018; Chong et al, 2018; Lu et al, 2018; Sabari et al, 2018）。SMT 顯示樞紐內的蛋白質停留時間顯著延長（~60 s），顯示這些樞紐可以提高結合速率並伴隨降低解離速率（off rate）（Chong et al, 2018）。這種由樞紐介導的穩定效應可能調節染色質相互作用，這與近期的理論預測（Shrinivas et al, 2019）以及光誘導系統進行染色質纖維機械選擇（吸入標靶並排除非標靶）（Shin et al, 2018）相符。
+        </p>
+
+        <!-- Figure 4 -->
+        <figure class="article-figure" id="fig4">
+          <img src="figures/Figure_4.png" alt="圖 4：轉錄因子與染色質動力學的活細胞成像">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 4. 轉錄因子與染色質動力學的活細胞成像 (Live cell imaging of transcription factor and chromatin dynamics)</div>
+            <p>
+              <strong>(A)</strong>（上圖）自標記標籤（HaloTag）的開發促進了哺乳動物細胞核內基因組調控蛋白的 SMT。（下圖）成像時間（\(\Delta t\)）針對分子的動力學（最大擴散係數 \(D_m\)）與定位精度（\(\sigma\)）進行微調：在相同定位精度下，較高的雷射功率與快速相機取樣率可追蹤快速移動分子；較低的雷射功率與較慢取樣率則選擇性捕獲較不活動的分子。<br>
+              <strong>(B) SMT 檢測靈敏度。</strong>擴散係數 \(D\) 小於 \(D_m\) 的分子將被精確定位，而 \(D &gt; D_m\) 的分子將產生運動模糊並避開檢測（取自 Hansen et al, 2018）。<br>
+              <strong>(C) SMT 探測 TF 對細胞核環境的探索。</strong>TF 在 3D 擴散與 1D 碰撞之間切換，一個特異性結合事件（\(t_{	ext{dwell}}\)）穿插在多次非特異性結合事件（\(t_{	ext{3D}}\)）之間。<br>
+              <strong>(D) c-MYC 與 P-TEFb 連續兩個易位步驟之間夾角的極座標分佈。</strong>c-MYC 呈各向同性分佈，表示非緊湊探索；P-TEFb 呈各向異性分佈，表示緊湊探索（取自 Izeddin et al, 2014）。<br>
+              <strong>(E) 時間軌跡圖（Kymograph）</strong>展示 TF（例如 Sox2）的稀疏標記與長期單分子追蹤（長達 1,000 秒），顯示 TF 在受限結構域內動態跳躍（取自 Liu et al, 2018）。<br>
+              <strong>(F) 晶格光片顯微成像</strong>活細胞中穩定的 TF 結合事件（推測為增強子）。在單個小鼠 ESC 中，3D 測繪的增強子（紅色）與異染色質（HP1-GFP，綠色）一同重建。<br>
+              <strong>(G) 活細胞中組蛋白 H2B 動力學的 SMT。</strong>軌跡的雙參數分析（平均位移與約束半徑）顯示出不同的染色質動力學狀態（取自 Lerner et al, 2020）。<br>
+              <strong>(H) 轉基因小鼠 B 細胞的代表性影像</strong>，其 IgH 基因座敲入了約 240 拷貝的 tetO 陣列，兩個 IgH 基因座顯示為兩個繞射極限斑點（取自 Lucas et al, 2014）。<br>
+              <strong>(I) 嵌合 gRNA 寡核苷酸陣列（CARGO）策略</strong>將 12 個 sgRNA 組裝成一個表達盒，用於標記小鼠 ESCs 中 Fgf5 增強子上游約 2 kb 片段（取自 Gu et al, 2018）。
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 14: Live cell imaging of chromatin dynamics -->
+      <section id="live-chromatin-dynamics">
+        <h2 class="section-heading">
+          <span>14. 活細胞染色質動力學成像</span>
+          <span class="section-heading-en">Live cell imaging of chromatin dynamics</span>
+        </h2>
+        <p>
+          染色質結構和動力學也可以在活細胞中直接成像。例如，透過對染色質緊密結合的組蛋白 H2B（H2B-PA-mCherry）進行活細胞 PALM 成像，可以在單核小體解析度下檢查活 HeLa 細胞的全域染色質結構和移動性。研究發現，在不同的細胞週期階段，染色質均以聚集簇或結構域的形式存在，且結構域結構基本保持恆定（典型半徑約 110 nm），而核周緣的核小體簇比核內部的更緻密且移動性更低（Nozaki et al, 2017）。
+        </p>
+        <p>
+          儘管無法區分不同的表觀遺傳狀態（活性 vs 非活性），單核小體成像提供了在各種擾動下染色質動力學變化的全局信息。例如，抑制轉錄延伸對染色質結構的影響無法被察覺，但會增加染色質的移動性（Nozaki et al, 2017; Nagashima et al, 2019）。考慮到轉錄機器在染色質間隙中的富集（Miron et al, 2020），這一觀察顯示轉錄前起始複合物（PIC）的組裝可能會降低目標基因的移動性，這可能涉及 RNA Pol II 的超磷酸化形式。支持這一觀點的是，RNA Pol II 最大亞基的無序 C 端重複序列在體外可形成濃縮液滴，並在磷酸化後迅速溶解，這可能有利於啟動子逃逸和轉錄延伸（Boehning et al, 2018）。
+        </p>
+        <p>
+          組蛋白 H2B 的單分子追蹤也被用於重建多種細胞類型中的染色質移動性格局（Lerner et al, 2020）。H2B 運動的平均位移和約束半徑（radius of confinement）被用來將染色質分類為不同的移動性狀態，以區分其調控功能（<strong>圖 4G</strong>）。異染色質與低移動性相關，而移動性增加則與調控因子的結合相關，但先鋒轉錄因子（pioneer factors）是顯著的例外。該研究提出的一個新觀點是：染色質的移動性與其功能直接相關。進行表觀遺傳狀態特異性的染色質標記，將有助於進一步理解染色質動力學與功能的本質。
+        </p>
+        <p>
+          在活細胞中進行特定基因座的標記極具挑戰性，因為大多數 DNA 結合蛋白處於 3D 擴散和非特異性結合狀態，會產生顯著掩蓋特異性結合位點的高背景（Chen et al, 2014b; Normanno et al, 2015; Xie et al, 2017）。一種有效的策略是構建重複 DNA 陣列，以實現高於背景的局部訊號放大。此類例子包括乳糖操縱子（lac operator, LacO）陣列（Robinett et al, 1996）、四環素操縱子（tet operator, TetO）陣列（Lucas et al, 2014）、ANCHOR3/ParB 系統（Germier et al, 2017）、MS2/PP7 RNA 適體重複序列（Chen et al, 2018a）等（<strong>圖 4H</strong>）。這些策略通常需要在內源基因座處投入相當大的基因編輯工作。
+        </p>
+        <p>
+          作為替代方案，CRISPR Cas9 基因組編輯系統已被改造成用於基因組成像，其方法是使用 GFP 標記且催化失活的 Cas9（dCas9），並由單導向 RNA（sgRNA）陣列引導（Chen et al, 2013）。天然存在的基因組重複序列以及輸送大量 sgRNA 的可行性，使 Cas9 成為活細胞基因組成像的一種極有前景的方法。最近開發的多種衍生技術透過工程改造 sgRNA 結構和表現（例如擴展環、雜合 sgRNA；Ma et al, 2016, 2018; Wang et al, 2019）或聯串化（concatemerization）（Gu et al, 2018）（<strong>圖 4I</strong>）來提高信號。Cas9 還可與其他訊號放大系統（如 SunTag 或 ArrayG）相容，以對特定基因組位點進行長期成像（Tanenbaum et al, 2014; Ghosh et al, 2019）。當與選擇性平面照明技術（如 LLSM）結合時，特定基因座標記與訊號放大技術有可能實現對單個基因座持續數小時的觀察，並提供有關細胞核環境黏彈性的定量資訊。
+        </p>
+      </section>
+
+      <!-- Section 15: Mechanisms: Loops and TADs -->
+      <section id="mechanisms">
+        <h2 class="section-heading">
+          <span>15. 基因組組織的機制：染色質環與 TADs</span>
+          <span class="section-heading-en">Mechanisms: Chromatin loops and TADs</span>
+        </h2>
+        <p>
+          環狀的 Cohesin 被認為是驅動環形成的主要分子機器，因為 Cohesin 的缺失會顯著消除染色質環（Uhlmann, 2016; Rao et al, 2017）。因此，調節 Cohesin 與染色質結合的因子，如 CTCF、NIPBL 和 WAPL，在環和 TAD 的形成中也起著關鍵作用（Haarhuis et al, 2017; Nora et al, 2017; Schwarzer et al, 2017; Wutz et al, 2017）。單個 TAD 結構域的 3D-SIM 成像顯示，Cohesin 促進 TAD 內部的染色質接觸（Szabo et al, 2020）。另一方面，Cohesin 促進相鄰 TAD 之間的相互穿插交織（Luppino et al, 2020），而 CTCF 則阻止這種活性（Szabo et al, 2020）。
+        </p>
+        <p>
+          逐漸顯現的圖景是：Cohesin 環擠出染色質 DNA，並在其路徑上產生高機率的接觸，直到擠出過程在結構域邊界被會聚性 CTCF 位點阻擋為止（Alipour &amp; Marko, 2012; Sanborn et al, 2015; Fudenberg et al, 2016）。與此模型一致，超高解析度染色質追蹤實驗發現 CTCF 位點界定了最高機率的結構域邊界（Bintu et al, 2018）。而 CTCF 的降解促進了 TAD 間的接觸，並增加了 ACDs 中的可及染色質密度（Szabo et al, 2020; Xie et al, 2020）。
+        </p>
+        <p>
+          Cohesin 介導的環擠壓過程由 NIPBL 啟動，接著是 Cohesin 易位，然後在環錨定點被 CTCF 等因子阻擋停滯（<strong>圖 5A</strong>）。NIPBL 最初被鑑定為 Cohesin 加載因子。然而，最近的體外單分子成像實驗顯示，NIPBL 在整個環擠壓過程中都是不可或缺的（Davidson et al, 2019），該過程依賴於 Cohesin 固有的 ATPase 活性水解 ATP 作為能量來源（Davidson et al, 2019; Kim et al, 2019）。有趣的是，ATP 僅為環的形成所必需，而環的維持並不需要 ATP，且阻斷轉錄或複製似乎都不會影響環的維持（Vian et al, 2018）。與這些結果一致的是，高解析度 Hi-C/Micro-C 研究最近鑑定出由 Cohesin 在高親和力 CTCF 基序附近加載並在整個接觸結構域中不對稱易位所形成的「條紋（stripes）」（Vian et al, 2018; Hsieh et al, 2020; Krietenstein et al, 2020）。
+        </p>
+        <p>
+          除了 CTCF 之外，Cohesin 還被證明與其他因子相互作用以調控基因組拓撲結構。例如，在 CTCF 缺失的情況下，Cohesin 會定位於活性基因的轉錄起始位點。在 CTCF 和釋放因子 WAPL 同時缺失的情況下，Cohesin 會以轉錄依賴的方式重新定位到活性基因下游的「Cohesin 島」（Ocampo-Hafalla et al, 2016; Busslinger et al, 2017）。這些結果顯示 RNA Pol II 機器可以推動 Cohesin 沿 DNA 纖維移動，這與 STED 成像結果一致（Gu et al, 2020）。體外單分子成像實驗顯示，核小體和大體積的 DNA 結合蛋白是 Cohesin 在 DNA 上易位的障礙（Davidson et al, 2016; Stigler et al, 2016）。可以設想，某些染色質相關調控蛋白複合物的物理大小可能會調控 Cohesin 擠壓，進而塑造基因組組織。
+        </p>
+      </section>
+
+      <!-- Section 16: Compartments -->
+      <section id="compartments">
+        <h2 class="section-heading">
+          <span>16. 基因組組織的機制：染色質區室</span>
+          <span class="section-heading-en">Compartments</span>
+        </h2>
+        <p>
+          區室的維持獨立於 ATP、轉錄或 DNA 複製（Vian et al, 2018）。表觀遺傳狀態（活性與非活性）究竟是區室形成的原因還是結果，目前尚不清楚。然而，在去除 Cohesin 後環和 TAD 消失，區室卻依然存在（Nora et al, 2017; Rao et al, 2017; Schwarzer et al, 2017）。同樣地，超高解析度成像實驗發現，在 Cohesin 降解後，球狀「類 TAD」結構域結構、TAD 內的奈米結構域以及染色質結構域分帶（zonations）仍然持續存在（Bintu et al, 2018; Miron et al, 2020; Szabo et al, 2020），這與建立此類用於區室化的染色質接觸的非 Cohesin 依賴性機制是一致的。
+        </p>
+        <p>
+          令人驚訝的是，Cohesin 的缺失甚至增強了區室相互作用，導致更為強烈的格子狀（plaid-like）接觸頻率圖譜，並在染色體內部和跨染色體之間形成了數百個鏈接（Rao et al, 2017; Schwarzer et al, 2017）。這些結果與環擠壓與區室化之間的競爭機制相吻合（Nuebler et al, 2018），但潛在機制仍有待進一步研究。
+        </p>
+        <p>
+          異染色質區域之間的親和性相互作用已被證實為異染色質區室化所必需（Falk et al, 2019; Mirny et al, 2019），科學界並提出了液-液相分離（liquid-liquid phase separation, LLPS）機制。體外重組的核小體陣列在生理鹽濃度下也可以發生 LLPS。連接組蛋白 H1、組蛋白尾部乙醯化以及溴結構域（bromodomain）結合均調控 LLPS 過程（Gibson et al, 2019）。雖然 LLPS 在活體內建立和維持染色質區室中的作用仍存在爭議（McSwiggen et al, 2019），但一種觀點認為體外 LLPS 所需的濃度遠遠超過了活體內測得的生理濃度。例如，細胞內測得的 HP1α 濃度約為 3 µM，遠低於體外 LLPS 所需的濃度（40 µM）。
+        </p>
+        <p>
+          此外，研究發現 HP1 透過特異性的橋聯相互作用促進異染色質區室化，而在活細胞中並沒有強烈的 LLPS 機制證據（Erdel et al, 2020）。最近的一項研究還顯示，染色質具有固體或水凝膠樣的性質，並充當網狀支架，而液態染色質凝聚物僅在特定緩衝液條件下（即減少 BSA 和乙酸根陰離子）才會被促進形成（Strickfaden et al, 2020）。因此，人們推測染色質的空間聚集有助於形成局部高濃度的樞紐，包含涉及核蛋白和 RNA 成分的同型與異型相互作用，從而驅動染色質區室化（<strong>圖 5A</strong>）。高解析度顯微鏡和光譜學實驗可以為體內基因組區室化的機制提供更多訊息。
+        </p>
+
+        <!-- Figure 5 -->
+        <figure class="article-figure" id="fig5">
+          <img src="figures/Figure_5.png" alt="圖 5：基因組組織的機制與功能">
+          <figcaption class="figure-caption">
+            <div class="caption-title">圖 5. 基因組組織的機制與功能 (Mechanism and function of genome organization)</div>
+            <p>
+              <strong>(A) 基因組組織中推定的結構-功能關係。</strong>環和 TADs 主要由 Cohesin 介導的環擠壓形成。區室的形成受到 Cohesin 的抑制，並可能涉及來自調控因子的豐富同型/異型相互作用。環和結構域分別可以促進和限制功能性染色質相互作用。區室可以調節染色質狀態特異性的相互作用以及調控因子的動力學（如 3D 擴散、靶標搜尋、染色質停留）。<br>
+              <strong>(B) 在果蠅胚胎中，eve 基因報告系統</strong>對增強子（E，由 MS2 標記）、啟動子（P，由 ParS 標記）和基因活性（由 PP7 標記）進行螢光標記（上圖）。代表性的 E-P 相互作用與基因活性顯示於左下圖。E-P 距離與基因活性關係圖表明，E-P 環的形成與基因轉錄相偶聯（右下圖；取自 Chen et al, 2018a）。<br>
+              <strong>(C) 在小鼠 ESCs 中，同時監測 Sox2 基因增強子（tetO）、啟動子（CuO）和基因活性（MS2）</strong>（左上圖），並附代表性影像（右上圖）。E-P 距離與基因活性未顯示出明顯關聯（下圖；取自 Alexander et al, 2019）。<br>
+              <strong>(D) 結合現有染色質拓撲結構與轉錄調控證據的推定模型。</strong>基因轉錄可能受基因層級染色質拓撲結構的調控，該拓撲結構使增強子與啟動子緊密接近（~300 nm）或接觸（~50 nm，受限於成像精度）。轉錄突發的發生可能涉及若干關鍵調控步驟，每個步驟均具備一定的機率性。
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 17: Functional implications of genome structure and dynamics -->
+      <section id="functional-implications">
+        <h2 class="section-heading">
+          <span>17. 基因組結構與動力學的功能意涵</span>
+          <span class="section-heading-en">Functional implications of genome structure and dynamics</span>
+        </h2>
+        <p>
+          哺乳動物基因組不僅儲存遺傳信息，同時也承擔著非遺傳功能（如細胞核組裝、細胞遷移、夜間視覺等；Bustin &amp; Misteli, 2016）。在此，我們簡要討論基因組組織與轉錄調控之間的結構-功能關係。
+        </p>
+        <p>
+          具體而言，科學界普遍認為染色質環和 TAD 分別可以促進或限制染色質相互作用（例如增強子-啟動子接觸、多增強子聚集樞紐）（Schoenfelder &amp; Fraser, 2019）。具有不同表觀遺傳狀態和濃縮水平的區室可以調節蛋白質擴散和靶標搜尋動力學（<strong>圖 5A</strong>; Liu et al, 2014; Knight et al, 2015; preprint: Xie et al, 2019）。
+        </p>
+        <p>
+          然而，一個令人困惑的發現是，Cohesin 的缺失消除了大多數環和 TAD，但僅僅影響少數基因的表達（Rao et al, 2017）。相反地，轉錄抑制似乎不會顯著影響跨染色體或長距離順式染色體相互作用（Palstra et al, 2008; Su et al, 2020），也不會顯著影響大型染色質架構（如 TAD、區室）（Hsieh et al, 2020; Jiang et al, 2020）。最近的一項研究鑑定了兩種 Cohesin 族群：一種在結構上與 CTCF 相關，而另一種則與位點特異性 TFs 和轉錄活化呈動態相關（Liu et al, 2021），這顯示了 Cohesin 在基因組組織和轉錄調控中具有截然不同的角色。這些結果表明，大型染色質結構（例如 TAD、區室）與轉錄調控並非嚴格偶聯。
+        </p>
+        <p>
+          最近，核小體解析度的 Micro-C 檢測到了基因層級的染色質相互作用。轉錄抑制影響了源自活性啟動子或增強子的「條紋」形成（Hsieh et al, 2020），並增加了染色質結構域的大小（Gu et al, 2020）。看來在基因尺度（kbp 至數十 kbp）上，染色質接觸確實與轉錄調控相偶聯，這與 RNA Pol II 可以沿 DNA 易位 Cohesin 環並促進增強子-啟動子和啟動子-啟動子相互作用（Busslinger et al, 2017）或 CTCF 聚集（Gu et al, 2020）的觀察相符。這些結果揭示了基因組結構與轉錄調控之間複雜的相互作用。
+        </p>
+        <p>
+          同時對染色質摺疊和 mRNA 進行成像顯示，增強子-啟動子接觸對基因活化的預測性很弱（Mateo et al, 2019）。為了排除時間上解偶聯的可能性，最近的幾項研究探討了活細胞中染色質動力學與轉錄之間的聯繫。在一項研究中，透過 MS2 系統分析了轉錄突發動力學（transcriptional bursting kinetics，Nanog 或 Oct4），同時透過標靶 MS2 陣列的 dCas9 監測基因定位。有趣的是，Nanog 基因座在「關閉（OFF）」狀態下的移動性高於「開啟（ON）」狀態，而 Oct4 則沒有觀察到這種關係（Ochiai et al, 2015）。同樣地，在 cyclin D1 轉基因中也觀察到了轉錄誘導的基因空間限制約束（Germier et al, 2017）。
+        </p>
+        <p>
+          此外，在一個使用 MS2、ParS 和 PP7 盒檢測 eve 增強子（相距 ~10 kbp）、啟動子（相距 ~20 kbp）以及轉錄活性的系統中，發現增強子與啟動子的空間鄰近（~300 nm）是轉錄活化所必需的，這反過來促進了染色質緊縮並穩定了增強子-啟動子相互作用（Chen et al, 2018a；<strong>圖 5B</strong>）。這些結果表明，拓撲約束是邁向基因活化的關鍵步驟。然而有趣的是，另一項研究表明，由 tetO 和 CuO 重複序列標記的 Sox2 增強子-啟動子空間鄰近度（~112 kbp 基因組間隔）無法預測活 ESCs 中的 Sox2 基因活性（Alexander et al, 2019）（<strong>圖 5C</strong>），這與關於 Shh 基因座的報告一致（Benabdallah et al, 2019）。此外，Fgf5 增強子在基因活化時甚至表現出染色質移動性升高的現象（Gu et al, 2018）。進一步的研究發現，單一增強子可以同時驅動兩個報告基因的同步轉錄突發，這對透過染色質成環實現穩定的增強子-啟動子相互作用的觀點提出了質疑（Fukaya et al, 2016）。
+        </p>
+        <div class="callout-box callout-note">
+          <strong>💡 探針標記距離的技術警示：</strong><br>
+          值得注意的是，這些實驗中的標記探針（DNA 探針如 tetO、CuO、ParS，或 RNA 探針如 MS2、PP7）通常長約 2–8 kbp，且距離各自的增強子或啟動子約 5–15 kbp。訊號在多大程度上代表了真實的增強子和啟動子位置，仍有待未來的研究。理想的 DNA 探針長度應較短、足夠接近基因組特徵，並且對調控活性的擾動最小。
+        </div>
+        <p>
+          綜合這些結果，我們在此提出一個模型：基於增強子的基因活化可能涉及若干個調控步驟，每個步驟在特定情境下以一定機率發生（<strong>圖 5D</strong>）：
+        </p>
+        <ol style="line-height: 1.85; font-size: 1.02rem; padding-left: 24px; margin-bottom: 24px;">
+          <li><strong>轉錄因子與共因子組裝：</strong>位點特異性 TFs 動態結合順式調控元件，招募共因子以建立活性增強子（機率 1）。</li>
+          <li><strong>微環境動態漫遊：</strong>隨後，活化的增強子在微環境中動態漫遊，尋找啟動子區域（機率 2）。</li>
+          <li><strong>多價動態微區溝通：</strong>增強子與啟動子溝通，很可能是以動態多價相互作用的形式形成轉錄樞紐（transcription hubs）（機率 3）。</li>
+          <li><strong>前起始複合物組裝與啟動：</strong>最後，轉錄前起始複合物（PIC，如通用轉錄因子、RNA Pol II）開始組裝，並啟動轉錄突發循環（機率 4）。</li>
+        </ol>
+      </section>
+
+      <!-- Section 18: Perspective -->
+      <section id="perspectives">
+        <h2 class="section-heading">
+          <span>18. 未來展望與挑戰</span>
+          <span class="section-heading-en">Perspective</span>
+        </h2>
+        <p>
+          結合光學成像與基因組學策略，在理解基因組組織的驅動力和基本規律方面已取得了顯著進展。然而，一些長期存在的重大挑戰依然存在：
+        </p>
+        <p>
+          <strong>第一，同步多色活細胞成像技術的革新。</strong>為了剖析染色質動力學、基因組組織與功能輸出（例如轉錄、複製）之間的聯繫，有必要在活細胞中進行同步多色成像實驗。因此，擴展螢光染料光譜庫並開發具有高特異性和低背景的正交標籤（orthogonal tags，如 HaloTag、SNAPTag 等）（Grimm et al, 2020）至關重要。此外，目前的多色成像方式主要依賴依序掃描，限制了時間解析度。必須透過以不同波長激發染料或使用具有大斯托克斯位移（large Stokes shifts）的染料來開發同步多通道成像平台。由於活細胞中的單分子觀察受到螢光蛋白和染料光穩定性的限制，仍需要持續努力開發具有更高光穩定性的新型染料連接支架（例如 FluoroCubes）（Niekamp et al, 2020）。
+        </p>
+        <p>
+          <strong>第二，基因組架構與新興相分離微區（TF Hubs）關聯的解析。</strong>另一個挑戰是理解在多種生物學背景下基因組組織與新興結構（即轉錄因子樞紐 TF hubs）之間的關係。雖然相關光電顯微技術（CLEM）是解決此問題的理想工具，正如近期所展示的（Hoffman et al, 2020），但仍需要實現自動化以簡化這一繁瑣勞動密集的方法。另一個可能推動技術進步的方向是將低溫超高解析度光學顯微技術（Cryo-SR）與冷凍電鏡斷層成像（CryoEM tomography）相結合，以在天然原生環境中探測蛋白質和基因組結構。
+        </p>
+        <p>
+          <strong>第三，高通量技術架起光學影像與基因組定序數據的橋樑。</strong>迫切需要建立高通量方法來連接成像與基因組學數據。結合條碼技術與自動微流控技術的最新進展克服了 DNA FISH 的可擴展性與通量限制，實現了在數千個細胞中於 TAD、區室乃至全基因組尺度上進行大規模染色質追蹤（Bintu et al, 2018; Nir et al, 2018; Mateo et al, 2019; Su et al, 2020; Takei et al, 2021）。此外，多重成像還允許將轉錄輸出和細胞核地標蛋白進行多模態同步觀察，為探索基因組功能開啟了激動人心的機會。然而，目前的 DNA 雜交方案仍受限於解析度（通常約 5–10 kbp）以及嚴苛的基因組變性條件。開發具有高解析度（亞 kbp 級別）且在非變性條件下探測染色質摺疊的 DNA 標記技術至關重要，以最大限度地減少基因組架構的破壞（Solovei et al, 2002; Brown et al, 2018）。3D ATAC-PALM 有可能與原位單細胞定序（in situ single-cell sequencing）相結合，從而在細胞培養物、組織切片和臨床標本中同時獲取可及基因組的位置與序列信息（Payne et al, 2021）。
+        </p>
+        <p>
+          我們預期，隨著此處討論的技術走向標準化並成為常規科研工具，我們將大幅深化對 3D 基因組在發育與疾病狀態下的形態與功能的理解。
+        </p>
+      </section>
+
+      <!-- Section 19: Acknowledgements -->
+      <section id="acknowledgements">
+        <h2 class="section-heading">
+          <span>19. 致謝與利益衝突聲明</span>
+          <span class="section-heading-en">Acknowledgements &amp; Conflict of interest</span>
+        </h2>
+        <div class="callout-box callout-tip">
+          <strong>致謝 (Acknowledgements)：</strong><br>
+          我們感謝 Harald Hess、Claudia Cattoglio 和 Brian English 審閱本手稿並提出富有洞察力的建議。對於因篇幅限制而未能在此引用的相關文獻，我們深表歉意。<br><br>
+          <strong>利益衝突聲明 (Conflict of interest)：</strong><br>
+          作者聲明本篇論文不存在任何利益衝突。
+        </div>
+      </section>
+
+      <!-- Section 20: References -->
+      <section class="references-section" id="references">
+        <h2 class="section-heading">
+          <span>20. 參考文獻</span>
+          <span class="section-heading-en">References</span>
+        </h2>
+        
+        <div class="reference-item">Abrahamsson S, Chen J, Hajj B, Stallinga S, Katsov AY, Wisniewski J, Mizuguchi G, Soule P, Mueller F, Darzacq CD et al (2013) Fast multicolor 3D imaging using aberration-corrected multifocus microscopy. <i>Nat Methods</i> 10: 60–63</div>
+        <div class="reference-item">Adey A, Morrison HG, (no last name) A, Xun Xu, Kitzman JO, Turner EH, Stackhouse B, MacKenzie AP, Caruccio NC, Zhang X et al (2010) Rapid, low-input, low-bias construction of shotgun fragment libraries by high-density in vitro transposition. <i>Genome Biol</i> 11: R119</div>
+        <div class="reference-item">Alexander JM, Guan J, Li B, Maliskova L, Song M, Shen Y, Huang B, Lomvardas S, Weiner OD (2019) Live-cell imaging reveals enhancer-dependent Sox2 transcription in the absence of enhancer proximity. <i>Elife</i> 8: e41769</div>
+        <div class="reference-item">Alipour E, Marko JF (2012) Self-organization of domain structures by DNA-loop-extruding enzymes. <i>Nucleic Acids Res</i> 40: 11202–11212</div>
+        <div class="reference-item">Balzarotti F, Eilers Y, Gwosch KC, Gynna AH, Westphal V, Stefani FD, Elf J, Hell SW (2017) Nanometer resolution imaging and tracking of fluorescent molecules with minimal photon fluxes. <i>Science</i> 355: 606–612</div>
+        <div class="reference-item">Barbieri M, Xie SQ, Torlai Triglia E, Chiariello AM, Bianco S, De Santiago I, Branco MR, Rueda D, Nicodemi M, Pombo A (2017) Active and poised promoter states drive folding of the extended HoxB locus in mouse embryonic stem cells. <i>Nat Struct Mol Biol</i> 24: 515–524</div>
+        <div class="reference-item">Bates M, Blosser TR, Zhuang X (2005) Short-Range Spectroscopic Ruler Based on a Single-Molecule Optical Switch. <i>Phys Rev Lett</i> 94: 108101</div>
+        <div class="reference-item">Bates M, Huang B, Dempsey GT, Zhuang X (2007) Multicolor super-resolution imaging with photo-switchable fluorescent probes. <i>Science</i> 317: 1749–1753</div>
+        <div class="reference-item">Beagrie RA, Scialdone A, Schueler M, Kraemer DCA, Chotalia M, Xie SQ, Barbieri M, de Santiago I, Lavitas L-M, Branco MR et al (2017) Complex multi-enhancer contacts captured by genome architecture mapping. <i>Nature</i> 543: 519–524</div>
+        <div class="reference-item">Beliveau BJ, Boettiger AN, Avendaño MS, Jungmann R, McCole RB, Joyce EF, Kim-Kiselak C, Bantignies F, Fonseka CY, Erceg J et al (2015) Single-molecule super-resolution imaging of chromosomes and in situ haplotype visualization using Oligopaint FISH probes. <i>Nat Commun</i> 6: 7147</div>
+        <div class="reference-item">Beliveau BJ, Joyce EF, Apostolopoulos N, Yilmaz F, Fonseka CY, McCole RB, Chang Y, Li JB, Senaratne TN, Williams BR et al (2012) Versatile design and synthesis platform for visualizing genomes with Oligopaint FISH probes. <i>Proc Natl Acad Sci</i> 109: 21301–21306</div>
+        <div class="reference-item">Benabdallah NS, Williamson I, Illingworth RS, Kane L, Boyle S, Sengupta D, Grimes GR, Therizols P, Bickmore WA (2019) Decreased Enhancer-Promoter Proximity Accompanying Enhancer Activation. <i>Mol Cell</i> 76: 473–484</div>
+        <div class="reference-item">Betzig E (1995) Proposed method for molecular optical imaging. <i>Opt Lett</i> 20: 237</div>
+        <div class="reference-item">Betzig E, Patterson GH, Sougrat R, Lindwasser OW, Olenych S, Bonifacino JS, Davidson MW, Lippincott-Schwartz J, Hess HF (2006) Imaging intracellular fluorescent proteins at nanometer resolution. <i>Science</i> 313: 1642–1645</div>
+        <div class="reference-item">Bienko M, Crosetto N, Teytelman L, Klemm S, Itzkovitz S, Van Oudenaarden A (2013) A versatile genome-scale PCR-based pipeline for high-definition DNA FISH. <i>Nat Methods</i> 10: 122–124</div>
+        <div class="reference-item">Bintu B, Mateo LJ, Su JH, Sinnott-Armstrong NA, Parker M, Kinrot S, Yamaya K, Boettiger AN, Zhuang X (2018) Super-resolution chromatin tracing reveals domains and cooperative interactions in single cells. <i>Science</i> 362: eaau1783</div>
+        <div class="reference-item">Boehning M, Dugast-Darzacq C, Rankovic M, Hansen AS, Yu T, Marie-Nelly H, McSwiggen DT, Kokic G, Dailey GM, Cramer P et al (2018) RNA polymerase II clustering through carboxy-terminal domain phase separation. <i>Nat Struct Mol Biol</i> 25: 833–840</div>
+        <div class="reference-item">Boettiger AN, Bintu B, Moffitt JR, Wang S, Beliveau BJ, Fudenberg G, Imakaev M, Mirny LA, Wu CT, Zhuang X (2016) Super-resolution imaging reveals distinct chromatin folding for different epigenetic states. <i>Nature</i> 529: 418–422</div>
+        <div class="reference-item">Boettiger A, Murphy S (2020) Advances in chromatin imaging at Kilobase-scale resolution. <i>Trends Genet</i> 36: 273–287</div>
+        <div class="reference-item">Branco MR, Pombo A (2006) Intermingling of chromosome territories in interphase suggests role in translocations and transcription-dependent associations. <i>PLoS Biol</i> 4: e138</div>
+        <div class="reference-item">Brown JM, Roberts NA, Graham B, Waithe D, Lagerholm C, Telenius JM, De Ornellas S, Oudelaar AM, Scott C, Szczerbal I et al (2018) A tissue-specific self-interacting chromatin domain forms independently of enhancer-promoter interactions. <i>Nat Commun</i> 9: 1–15</div>
+        <div class="reference-item">Buenrostro JD, Giresi PG, Zaba LC, Chang HY, Greenleaf WJ (2013) Transposition of native chromatin for fast and sensitive epigenomic profiling of open chromatin, DNA-binding proteins and nucleosome position. <i>Nat Methods</i> 10: 1213–1218</div>
+        <div class="reference-item">Buenrostro JD, Wu B, Litzenburger UM, Ruff D, Gonzales ML, Snyder MP, Chang HY, Greenleaf WJ (2015) Single-cell chromatin accessibility reveals principles of regulatory variation. <i>Nature</i> 523: 486–490</div>
+        <div class="reference-item">Busslinger GA, Stocsits RR, van der Lelij P, Axelsson E, Tedeschi A, Galjart N, Peters J-M (2017) Cohesin is positioned in mammalian genomes by transcription, CTCF and Wapl. <i>Nature</i> 544: 503–507</div>
+        <div class="reference-item">Bustin M, Misteli T (2016) Nongenetic functions of the genome. <i>Science</i> 352: aad6933</div>
+        <div class="reference-item">Cardozo Gizzi AM, Cattoni DI, Fiche JB, Espinola SM, Gurgo J, Messina O, Houbron C, Ogiyama Y, Papadopoulos GL, Cavalli G et al (2019) Microscopy-based chromosome conformation capture enables simultaneous visualization of genome organization and transcription in intact organisms. <i>Mol Cell</i> 74: 212–222.e5</div>
+        <div class="reference-item">Cardozo Gizzi AM, Espinola SM, Gurgo J, Houbron C, Fiche JB, Cattoni DI, Nollmann M (2020) Direct and simultaneous observation of transcription and chromosome architecture in single cells with Hi-M. <i>Nat Protoc</i> 15: 840–876</div>
+        <div class="reference-item">Chen BC, Chen B-C, Legant WR, Legant WR, Wang K, Wang K, Shao L, Shao L, Milkie DE, Milkie DE et al (2014a) Lattice light-sheet microscopy: Imaging molecules to embryos at high spatiotemporal resolution. <i>Science</i> 346: 1257998</div>
+        <div class="reference-item">Chen B, Gilbert L, Cimini B, Schnitzbauer J, Zhang W, Li G-W, Park J, Blackburn E, Weissman J, Qi L et al (2013) Dynamic imaging of genomic loci in living human cells by an optimized CRISPR/Cas system. <i>Cell</i> 155: 1479–1491</div>
+        <div class="reference-item">Chen H, Levo M, Barinov L, Fujioka M, Jaynes JB, Gregor T (2018a) Dynamic interplay between enhancer-promoter topology and gene activity. <i>Nat Genet</i> 50: 1296–1303</div>
+        <div class="reference-item">Chen J, Zhang Z, Li L, Chen B-C, Revyakin A, Hajj B, Legant W, Dahan M, Lionnet T, Betzig E et al (2014b) Single-molecule dynamics of enhanceosome assembly in embryonic stem cells. <i>Cell</i> 156: 1274–1285</div>
+        <div class="reference-item">Chen X, Shen Y, Draper W, Buenrostro JD, Litzenburger U, Cho SW, Satpathy AT, Carter AC, Ghosh RP, East-Seletsky A et al (2016) ATAC-see reveals the accessible genome by transposase-mediated imaging and sequencing. <i>Nat Methods</i> 13: 1013–1020</div>
+        <div class="reference-item">Chen Y, Zhang Y, Wang Y, Zhang L, Brinkman EK, Adam SA, Goldman R, Van Steensel B, Ma J, Belmont AS (2018b) Mapping 3D genome organization relative to nuclear compartments using TSA-Seq as a cytological ruler. <i>J Cell Biol</i> 217: 4025–4048</div>
+        <div class="reference-item">Cho WK, Spille JH, Hecht M, Lee C, Li C, Grube V, Cisse II (2018) Mediator and RNA polymerase II clusters associate in transcription-dependent condensates. <i>Science</i> 361: 412–415</div>
+        <div class="reference-item">Chong S, Dugast-Darzacq C, Liu Z, Dong P, Dailey GM, Cattoglio C, Heckert A, Banala S, Lavis L, Darzacq X et al (2018) Imaging dynamic and selective low-complexity domain interactions that control gene transcription. <i>Science</i> 361: eaar2555</div>
+        <div class="reference-item">Cremer T, Cremer C (2001) Chromosome territories, nuclear architecture and gene regulation in mammalian cells. <i>Nat Rev Genet</i> 2: 292–301</div>
+        <div class="reference-item">Cremer T, Cremer M (2010) Chromosome territories. <i>Cold Spring Harb Perspect Biol</i> 2: a003889</div>
+        <div class="reference-item">Davidson IF, Bauer B, Goetz D, Tang W, Wutz G, Peters J-M (2019) DNA loop extrusion by human cohesin. <i>Science</i> 366: 1338–1345</div>
+        <div class="reference-item">Davidson IF, Goetz D, Zaczek MP, Molodtsov MI, Huis in ’t Veld PJ, Weissmann F, Litos G, Cisneros DA, Ocampo-Hafalla M, Ladurner R et al (2016) Rapid movement and transcriptional re-localization of human cohesin on DNA. <i>EMBO J</i> 35: 2671–2685</div>
+        <div class="reference-item">Dekker J, Mirny L (2016) The 3D genome as moderator of chromosomal communication. <i>Cell</i> 164: 1110–1121</div>
+        <div class="reference-item">Dekker J, Rippe K, Dekker M, Kleckner N, Woodcock CL, Dimitrov S, Andrulis ED, Neiman AM, Zappulla DC, Sternglanz R et al (2002) Capturing chromosome conformation. <i>Science</i> 295: 1306–1311</div>
+        <div class="reference-item">Dixon JR, Selvaraj S, Yue F, Kim A, Li Y, Shen Y, Hu M, Liu JS, Ren B (2012) Topological domains in mammalian genomes identified by analysis of chromatin interactions. <i>Nature</i> 485: 376–380</div>
+        <div class="reference-item">Erdel F, Rademacher A, Vlijm R, Tünnermann J, Frank L, Weinmann R, Schweigert E, Yserentant K, Hummert J, Bauer C et al (2020) Mouse heterochromatin adopts digital compaction states without showing hallmarks of HP1-driven liquid-liquid phase separation. <i>Mol Cell</i> 78: 236–249</div>
+        <div class="reference-item">Falk M, Feodorova Y, Naumova N, Imakaev M, Lajoie BR, Leonhardt H, Joffe B, Dekker J, Fudenberg G, Solovei I et al (2019) Heterochromatin drives compartmentalization of inverted and conventional nuclei. <i>Nature</i> 570: 395–399</div>
+        <div class="reference-item">Finn EH, Pegoraro G, Brandão HB, Valton A-L, Oomen ME, Dekker J, Mirny L, Misteli T (2019) Extensive heterogeneity and intrinsic variation in spatial genome organization. <i>Cell</i> 176: 1502–1515</div>
+        <div class="reference-item">Fiorillo L, Musella F, Kempfer R, Chiariello AM, Bianco S, Kukalev A, Irastorza-Azcarate I, Esposito A, Conte M, Prisco A et al (2020) Comparison of the Hi-C, GAM and SPRITE methods by use of polymer models of chromatin. <i>bioRxiv</i> doi: 10.1101/2020.04.24.059915</div>
+        <div class="reference-item">Fudenberg G, Imakaev M, Lu C, Goloborodko A, Abdennur N, Mirny LA (2016) Formation of chromosomal domains by loop extrusion. <i>Cell Rep</i> 15: 2038–2049</div>
+        <div class="reference-item">Fudenberg G, Imakaev M (2017) FISH-ing for captured contacts: towards reconciling FISH and 3C. <i>Nat Methods</i> 14: 673–678</div>
+        <div class="reference-item">Fukaya T, Lim B, Levine M (2016) Enhancer control of transcriptional bursting. <i>Cell</i> 166: 358–368</div>
+        <div class="reference-item">Fussner E, Ahmed K, Dehghani H, Strauss M, Bazett-Jones DP (2010) Changes in chromatin fiber density as a marker for pluripotency. <i>Cold Spring Harb Symp Quant Biol</i> 75: 245–249</div>
+        <div class="reference-item">Gebhardt JCM, Suter DM, Roy R, Zhao ZW, Chapman AR, Basu S, Maniatis T, Xie XS (2013) Single-molecule imaging of transcription factor binding to DNA in live mammalian cells. <i>Nat Methods</i> 10: 421–426</div>
+        <div class="reference-item">Germier T, Kocanova S, Walther N, Bancaud A, Shaban HA, Sellou H, Politi AZ, Ellenberg J, Gallardo F, Bystricky K (2017) Real-time imaging of a single gene reveals transcription-initiated local confinement. <i>Biophys J</i> 113: 1383–1394</div>
+        <div class="reference-item">Ghosh RP, Franklin JM, Draper WE, Shi Q, Beltran B, Spakowitz AJ, Liphardt JT (2019) A fluorogenic array for temporally unlimited single-molecule tracking. <i>Nat Chem Biol</i> 15: 401–409</div>
+        <div class="reference-item">Gibson BA, Doolittle LK, Schneider MWG, Jensen LE, Gamarra N, Henry L, Gerlich DW, Redding S, Rosen MK (2019) Organization of Chromatin by Intrinsic and Regulated Phase Separation. <i>Cell</i> 179: 470–484.e21</div>
+        <div class="reference-item">Gilbert N, Boyle S, Fiegler H, Woodfine K, Carter NP, Bickmore WA (2004) Chromatin architecture of the human genome. <i>Cell</i> 118: 555–566</div>
+        <div class="reference-item">Girelli G, Custodio J, Kallas T, Agostini F, Wernersson E, Spanjaard B, Mota A, Kolbeinsdottir S, Gelali E, Crosetto N et al (2020) GPSeq reveals the radial organization of chromatin in the cell nucleus. <i>Nat Biotechnol</i> 38: 1184–1193</div>
+        <div class="reference-item">Grimm JB, English BP, Choi H, Muthusamy AK, Mehl BP, Dong P, Brown TA, Lippincott-Schwartz J, Liu Z, Lionnet T et al (2016) Bright photoactivatable fluorophores for single-molecule imaging. <i>Nat Methods</i> 13: 985–988</div>
+        <div class="reference-item">Grimm JB, Tkachuk AN, Xie L, Choi H, Mohar B, Falco N, Schaefer K, Patel R, Zheng Q, Liu Z et al (2020) A general method to optimize and functionalize red-shifted rhodamine dyes. <i>Nat Methods</i> 17: 815–821</div>
+        <div class="reference-item">Gu B, Comerci CJ, McCarthy DG, Saurabh S, Moerner WE, Wysocka J (2020) Opposing effects of cohesin and transcription on CTCF organization revealed by super-resolution imaging. <i>Mol Cell</i> 80: 699–711</div>
+        <div class="reference-item">Gu B, Swigut T, Spencley A, Bauer MR, Chung M, Meyer T, Wysocka J (2018) Transcription-coupled changes in nuclear mobility of mammalian cis-regulatory elements. <i>Science</i> 359: 1050–1055</div>
+        <div class="reference-item">Gustafsson MGL (2000) Surpassing the lateral resolution limit by a factor of two using structured illumination microscopy. Short Communication. <i>J Microsc</i> 198: 82–87</div>
+        <div class="reference-item">Gustafsson MGL, Shao L, Carlton PM, Wang CJR, Golubovskaya IN, Cande WZ, Agard DA, Sedat JW (2008) Three-dimensional resolution doubling in wide-field fluorescence microscopy by structured illumination. <i>Biophys J</i> 94: 4957–4970</div>
+        <div class="reference-item">Haarhuis JHI, van der Weide RH, Blomen VA, Yáñez-Cuna JO, Amendola M, van Ruiten MS, Krijger PHL, Teunissen H, Medema RH, van Steensel B et al (2017) The Cohesin release factor WAPL restricts chromatin loop extension. <i>Cell</i> 169: 693–707</div>
+        <div class="reference-item">Hansen AS, Amitai A, Cattoglio C, Tjian R, Darzacq X (2020) Guided nuclear exploration increases CTCF target search efficiency. <i>Nat Chem Biol</i> 16: 257–266</div>
+        <div class="reference-item">Hansen AS, Pustova I, Cattoglio C, Tjian R, Darzacq X (2017) CTCF and cohesin regulate chromatin loop stability with distinct dynamics. <i>Elife</i> 6: e25776</div>
+        <div class="reference-item">Hansen AS, Woringer M, Grimm JB, Lavis LD, Tjian R, Darzacq X (2018) Robust model-based analysis of single-particle tracking experiments with spot-on. <i>Elife</i> 7: e33125</div>
+        <div class="reference-item">Hell SW, Wichmann J (1994) Breaking the diffraction resolution limit by stimulated emission: stimulated-emission-depletion fluorescence microscopy. <i>Opt Lett</i> 19: 780</div>
+        <div class="reference-item">Hess ST, Girirajan TPK, Mason MD (2006) Ultra-high resolution imaging by fluorescence photoactivation localization microscopy. <i>Biophys J</i> 91: 4258–4272</div>
+        <div class="reference-item">Hoffman DP, Shtengel G, Xu CS, Campbell KR, Freeman M, Wang L, Milkie DE, Pasolli HA, Iyer N, Bogovic JA et al (2020) Correlative three-dimensional super-resolution and block-face electron microscopy of whole vitreously frozen cells. <i>Science</i> 367: eaaz5357</div>
+        <div class="reference-item">Hsieh T-HS, Cattoglio C, Slobodyanyuk E, Hansen AS, Rando OJ, Tjian R, Darzacq X (2020) Resolving the 3D landscape of transcription-linked mammalian chromatin folding. <i>Mol Cell</i> 78: 539–553</div>
+        <div class="reference-item">Hsieh T-HS, Weiner A, Lajoie B, Dekker J, Friedman N, Rando OJ (2015) Mapping nucleosome resolution chromosome folding in yeast by Micro-C. <i>Cell</i> 162: 108–119</div>
+        <div class="reference-item">Huang B, Wang W, Bates M, Zhuang X (2008) Three-dimensional super-resolution imaging by stochastic optical reconstruction microscopy. <i>Science</i> 319: 810–813</div>
+        <div class="reference-item">Huff J (2015) The Airyscan detector from ZEISS: confocal imaging with improved signal-to-noise ratio and super-resolution. <i>Nat Methods</i> 12: i–ii</div>
+        <div class="reference-item">Izeddin I, Récamier V, Bosanac L, Cissé II, Boudarene L, Dugast-Darzacq C, Proux F, Bénichou O, Voituriez R, Bensaude O et al (2014) Single-molecule tracking in live cells reveals distinct target-search strategies of transcription factors in the nucleus. <i>Elife</i> 3: e02230</div>
+        <div class="reference-item">Jiang Y, Huang J, Lun K, Li B, Zheng H, Li Y, Zhou R, Duan W, Wang C, Feng Y et al (2020) Genome-wide analyses of chromatin interactions after the loss of Pol I, Pol II, and Pol III. <i>Genome Biol</i> 21: 158</div>
+        <div class="reference-item">Jungmann R, Steinhauer C, Scheible M, Kuzyk A, Tinnefeld P, Simmel FC (2010) Single-molecule kinetics and super-resolution microscopy by fluorescence imaging of transient binding on DNA origami. <i>Nano Lett</i> 10: 4756–4761</div>
+        <div class="reference-item">Kempfer R, Pombo A (2020) Methods for mapping 3D chromosome architecture. <i>Nat Rev Genet</i> 21: 207–226</div>
+        <div class="reference-item">Kim Y, Shi Z, Zhang H, Finkelstein IJ, Yu H (2019) Human cohesin compacts DNA by loop extrusion. <i>Science</i> 366: 1345–1349</div>
+        <div class="reference-item">Klemm SL, Shipony Z, Greenleaf WJ (2019) Chromatin accessibility and the regulatory epigenome. <i>Nat Rev Genet</i> 20: 207–220</div>
+        <div class="reference-item">Kner P, Chhun BB, Griffis ER, Winoto L, Gustafsson MGL (2009) Super-resolution video microscopy of live cells by structured illumination. <i>Nat Methods</i> 6: 339–342</div>
+        <div class="reference-item">Knight SC, Xie L, Deng W, Guglielmi B, Witkowsky LB, Bosanac L, Zhang ET, El Beheiry M, Masson J-B, Dahan M et al (2015) Dynamics of CRISPR-Cas9 genome interrogation in living cells. <i>Science</i> 350: 823–826</div>
+        <div class="reference-item">Krietenstein N, Abraham S, Venev SV, Abdennur N, Gibcus J, Hsieh T-H, Parsi KM, Yang L, Maehr R, Mirny LA et al (2020) Ultrastructural details of mammalian chromosome architecture. <i>Mol Cell</i> 78: 554–565</div>
+        <div class="reference-item">Legant WR, Shao L, Grimm JB, Brown TA, Milkie DE, Avants BB, Lavis LD, Betzig E (2016) High-density three-dimensional localization microscopy across large volumes. <i>Nat Methods</i> 13: 359–365</div>
+        <div class="reference-item">Lerner J, Gomez-Garcia PA, McCarthy RL, Liu Z, Lakadamyali M, Zaret KS (2020) Two-parameter mobility assessments discriminate diverse regulatory factor behaviors in chromatin. <i>Mol Cell</i> 79: 677–688</div>
+        <div class="reference-item">Levine M, Cattoglio C, Tjian R (2014) Looping back to leap forward: Transcription enters a new era. <i>Cell</i> 157: 13–25</div>
+        <div class="reference-item">Lieberman-Aiden E, van Berkum NL, Williams L, Imakaev M, Ragoczy T, Telling A, Amit I, Lajoie BR, Sabo PJ, Dorschner MO et al (2009) Comprehensive mapping of long-range interactions reveals folding principles of the human genome. <i>Science</i> 326: 289–293</div>
+        <div class="reference-item">Liu H, Dong P, Ioannou MS, Li L, Shea J, Pasolli HA, Grimm JB, Rivlin PK, Lavis LD, Koyama M et al (2018) Visualizing long-term single-molecule dynamics in vivo by stochastic protein labeling. <i>Proc Natl Acad Sci</i> 115: 343–348</div>
+        <div class="reference-item">Liu NQ, Maresca M, van den Brand T, Braccioli L, Schijns MMGA, Teunissen H, Bruneau BG, Nora EP, de Wit E (2021) WAPL maintains a cohesin loading cycle to preserve cell-type-specific distal gene regulation. <i>Nat Genet</i> 53: 100–109</div>
+        <div class="reference-item">Liu Z, Lavis LD, Betzig E (2015) Imaging live-cell dynamics and structure at the single-molecule level. <i>Mol Cell</i> 58: 644–659</div>
+        <div class="reference-item">Liu Z, Legant WR, Chen B-C, Li L, Grimm JB, Lavis LD, Betzig E, Tjian R (2014) 3D imaging of Sox2 enhancer clusters in embryonic stem cells. <i>Elife</i> 3: 1–29</div>
+        <div class="reference-item">Loviglio MN, Leleu M, Männik K, Passeggeri M, Giannuzzi G, van der Werf I, Waszak SM, Zazhytska M, Roberts-Caldeira I, Gheldof N et al (2017) Chromosomal contacts connect loci associated with autism, BMI and head circumference phenotypes. <i>Mol Psychiatry</i> 22: 836–849</div>
+        <div class="reference-item">Lu H, Yu D, Hansen AS, Ganguly S, Liu R, Heckert A, Darzacq X, Zhou Q (2018) Phase-separation mechanism for C-terminal hyperphosphorylation of RNA polymerase II. <i>Nature</i> 558: 318–323</div>
+        <div class="reference-item">Lucas JS, Zhang Y, Dudko OK, Murre C (2014) 3D trajectories adopted by coding and regulatory DNA elements: first-passage times for genomic interactions. <i>Cell</i> 158: 339–352</div>
+        <div class="reference-item">Luppino JM, Park DS, Nguyen SC, Lan Y, Xu Z, Yunker R, Joyce EF (2020) Cohesin promotes stochastic domain intermingling to ensure proper regulation of boundary-proximal genes. <i>Nat Genet</i> 52: 840–848</div>
+        <div class="reference-item">Ma H, Tu L-C, Naseri A, Huisman M, Zhang S, Grunwald D, Pederson T (2016) Multiplexed labeling of genomic loci with dCas9 and engineered sgRNAs using CRISPRainbow. <i>Nat Biotechnol</i> 34: 528–530</div>
+        <div class="reference-item">Ma H, Tu L-C, Naseri A, Chung Y-C, Grunwald D, Zhang S, Pederson T (2018) CRISPR-Sirius: RNA scaffolds for signal amplification in genome imaging. <i>Nat Methods</i> 15: 928–931</div>
+        <div class="reference-item">Markaki Y, Gunkel M, Schermelleh L, Beichmanis S, Neumann J, Heidemann M, Leonhardt H, Eick D, Cremer C, Cremer T (2010) Functional nuclear organization of transcription and DNA replication: a topographical marriage between chromatin domains and the interchromatin compartment. <i>Cold Spring Harb Symp Quant Biol</i> 75: 475–492</div>
+        <div class="reference-item">Mateo LJ, Murphy SE, Hafner A, Cinquini IS, Walker CA, Boettiger AN (2019) Visualizing DNA folding and RNA in embryos at single-cell resolution. <i>Nature</i> 568: 49–54</div>
+        <div class="reference-item">Mazza D, Abernathy A, Golob N, Morisaki T, McNally JG (2012) A benchmark for chromatin binding measurements in live cells. <i>Nucleic Acids Res</i> 40: e119</div>
+        <div class="reference-item">McCord RP, Kaplan N, Giorgetti L (2020) Chromosome conformation capture and beyond: toward an integrative view of chromosome structure and function. <i>Mol Cell</i> 77: 688–708</div>
+        <div class="reference-item">McSwiggen DT, Mir M, Darzacq X, Tjian R (2019) Evaluating phase separation in live cells: diagnosis, caveats, and functional consequences. <i>Genes Dev</i> 33: 1619–1634</div>
+        <div class="reference-item">Mirny LA, Imakaev M, Abdennur N (2019) Two major mechanisms of chromosome organization. <i>Curr Opin Cell Biol</i> 58: 142–152</div>
+        <div class="reference-item">Miron E, Oldenkamp R, Brown JM, Pinto DMS, Xu CS, Faria AR, Shaban HA, Rhodes JDP, Innocent C, de Ornellas S et al (2020) Chromatin arranges in chains of mesoscale domains with nanoscale functional topography independent of cohesin. <i>Sci Adv</i> 6: eaba8811</div>
+        <div class="reference-item">Monahan K, Horta A, Lomvardas S (2019) LHX2- and LDB1-mediated trans interactions regulate olfactory receptor choice. <i>Nature</i> 565: 448–453</div>
+        <div class="reference-item">Mumbach MR, Rubin AJ, Flynn RA, Dai C, Khavari PA, Greenleaf WJ, Chang HY (2016) HiChIP: efficient and sensitive analysis of protein-directed genome architecture. <i>Nat Methods</i> 13: 919–922</div>
+        <div class="reference-item">Nagashima R, Hibino K, Ashwin SS, Babokhov M, Fujishiro S, Imai R, Nozaki T, Tamura S, Tani T, Kimura H et al (2019) Single nucleosome imaging reveals loose genome chromatin networks via active RNA polymerase II. <i>J Cell Biol</i> 218: 1511–1530</div>
+        <div class="reference-item">Naumova N, Imakaev M, Fudenberg G, Zhan Y, Lajoie BR, Mirny LA, Dekker J (2013) Organization of the Mitotic Chromosome. <i>Science</i> 342: 948–953</div>
+        <div class="reference-item">Niekamp S, Stuurman N, Vale RD (2020) A 6-nm ultra-photostable DNA FluoroCube for fluorescence imaging. <i>Nat Methods</i> 17: 437–441</div>
+        <div class="reference-item">Nir G, Farabella I, Pérez Estrada C, Ebeling CG, Beliveau BJ, Sasaki HM, Lee SD, Nguyen SC, McCole RB, Chattoraj S et al (2018) Walking along chromosomes with super-resolution imaging, contact maps, and integrative modeling. <i>PLoS Genet</i> 14: e1007872</div>
+        <div class="reference-item">Nora EP, Goloborodko A, Valton AL, Gibcus JH, Uebersohn A, Abdennur N, Dekker J, Mirny LA, Bruneau BG (2017) Targeted degradation of CTCF decouples local insulation of chromosome domains from genomic compartmentalization. <i>Cell</i> 169: 930–944</div>
+        <div class="reference-item">Nora EP, Lajoie BR, Schulz EG, Giorgetti L, Okamoto I, Servant N, Piolot T, van Berkum NL, Meisig J, Sedat J et al (2012) Spatial partitioning of the regulatory landscape of the X-inactivation centre. <i>Nature</i> 485: 381–385</div>
+        <div class="reference-item">Normanno D, Boudarene L, Dugast-Darzacq C, Chen J, Richter C, Proux F, Bénichou O, Voituriez R, Darzacq X, Dahan M (2015) Probing the target search of DNA-binding proteins in mammalian cells using TetR as model searcher. <i>Nat Commun</i> 6: 7357</div>
+        <div class="reference-item">Nozaki T, Imai R, Tanbo M, Nagashima R, Tamura S, Tani T, Joti Y, Tomita M, Hibino K, Kanemaki MT et al (2017) Dynamic organization of chromatin domains revealed by super-resolution live-cell imaging. <i>Mol Cell</i> 67: 282–293.e7</div>
+        <div class="reference-item">Nuebler J, Fudenberg G, Imakaev M, Abdennur N, Mirny LA (2018) Chromatin organization by an interplay of loop extrusion and compartmental segregation. <i>Proc Natl Acad Sci</i> 115: E6697–E6706</div>
+        <div class="reference-item">Ocampo-Hafalla M, Muñoz S, Samora CP, Uhlmann F (2016) Evidence for cohesin sliding along budding yeast chromosomes. <i>Open Biol</i> 6: 150178</div>
+        <div class="reference-item">Ochiai H, Sugawara T, Yamamoto T (2015) Simultaneous live imaging of the transcription and nuclear position of specific genes. <i>Nucleic Acids Res</i> 43: e127</div>
+        <div class="reference-item">Ou HD, Phan S, Deerinck TJ, Thor A, Ellisman MH, O'Shea CC (2017) ChromEMT: Visualizing 3D chromatin structure and compaction in interphase and mitotic cells. <i>Science</i> 357: eaag0025</div>
+        <div class="reference-item">Palstra R-J, Simonis M, Klous P, Brasset E, Eijkelkamp B, de Laat W (2008) Maintenance of long-range DNA interactions after inhibition of ongoing RNA polymerase II transcription. <i>PLoS One</i> 3: e1661</div>
+        <div class="reference-item">Patterson GH (2002) A Photoactivatable GFP for Selective Photolabeling of Proteins and Cells. <i>Science</i> 297: 1873–1877</div>
+        <div class="reference-item">Pavani SRP, Thompson MA, Biteen JS, Lord SJ, Liu N, Twieg RJ, Piestun R, Moerner WE (2009) Three-dimensional, single-molecule fluorescence imaging beyond the diffraction limit by using a double-helix point spread function. <i>Proc Natl Acad Sci</i> 106: 2995–2999</div>
+        <div class="reference-item">Payne AC, Chiang ZD, Reginato PL, Mangiameli SM, Murray EM, Yao C-C, Markoulaki S, Earl AS, Labade AS, Jaenisch R et al (2021) In situ genome sequencing resolves DNA sequence and structure in intact biological samples. <i>Science</i> 371: eaay3446</div>
+        <div class="reference-item">Quinodoz SA, Ollikainen N, Tabak B, Palla A, Schmidt JM, Detmar E, Lai MM, Shishkin AA, Bhat P, Takei Y et al (2018) Higher-order inter-chromosomal hubs shape 3D genome organization in the nucleus. <i>Cell</i> 174: 744–757</div>
+        <div class="reference-item">Rao SSP, Huang S-C, Glenn St Hilaire B, Engreitz JM, Perez EM, Kieffer-Kwon K-R, Sanborn AL, Johnstone SE, Bascom GD, Bochkov ID et al (2017) Cohesin loss eliminates all loop domains. <i>Cell</i> 171: 305–320</div>
+        <div class="reference-item">Rao S, Huntley M, Durand N, Stamenova E, Bochkov I, Robinson J, Sanborn A, Machol I, Omer A, Lander E et al (2014) A 3D map of the human genome at kilobase resolution reveals principles of chromatin looping. <i>Cell</i> 159: 1665–1680</div>
+        <div class="reference-item">Redolfi J, Zhan Y, Valdes-Quezada C, Kryzhanovska M, Guerreiro I, Iesmantavicius V, Pollex T, Grand RS, Mulugeta E, Kind J et al (2019) DamC reveals principles of chromatin folding in vivo without crosslinking and ligation. <i>Nat Struct Mol Biol</i> 26: 471–480</div>
+        <div class="reference-item">Ricci MA, Manzo C, García-Parajo MF, Lakadamyali M, Cosma MP (2015) Chromatin fibers are formed by heterogeneous groups of nucleosomes in vivo. <i>Cell</i> 160: 1145–1158</div>
+        <div class="reference-item">Robinett CC, Straight A, Li G, Willhelm C, Sudlow G, Murray A, Belmont AS (1996) In vivo localization of DNA sequences and visualization of large-scale chromatin organization using lac operator/repressor recognition. <i>J Cell Biol</i> 135: 1685–1700</div>
+        <div class="reference-item">Rouquette J, Cremer C, Cremer T, Fakan S (2010) Functional nuclear architecture studied by microscopy: present and future. <i>Int Rev Cell Mol Biol</i> 282: 1–90</div>
+        <div class="reference-item">Rowley MJ, Corces VG (2018) Organizational principles of 3D genome architecture. <i>Nat Rev Genet</i> 19: 789–800</div>
+        <div class="reference-item">Rust MJ, Bates M, Zhuang X (2006) Sub-diffraction-limit imaging by stochastic optical reconstruction microscopy (STORM). <i>Nat Methods</i> 3: 793–796</div>
+        <div class="reference-item">Sabari BR, Dall’Agnese A, Boija A, Klein IA, Coffey EL, Shrinivas K, Abraham BJ, Hannett NM, Zamudio AV, Manteiga JC et al (2018) Coactivator condensation at super-enhancers links phase separation and gene control. <i>Science</i> 361: 387–392</div>
+        <div class="reference-item">Sanborn AL, Rao SSP, Huang S-C, Durand NC, Huntley MH, Jewett AI, Bochkov ID, Chinnappan D, Cutkosky A, Li J et al (2015) Chromatin extrusion explains key features of loop and domain formation in wild-type and engineered genomes. <i>Proc Natl Acad Sci</i> 112: E6456–E6465</div>
+        <div class="reference-item">Sarmento MJ, Oneto M, Pelicci S, Pesce L, Scipioni L, Faretta M, Furia L, Dellino GI, Pelicci PG, Bianchini P et al (2018) Exploiting the tunability of stimulated emission depletion microscopy for super-resolution imaging of nuclear structures. <i>Nat Commun</i> 9: 3415</div>
+        <div class="reference-item">Schermelleh L, Carlton PM, Haase S, Shao L, Winoto L, Kner P, Burke B, Cardoso MC, Agard DA, Gustafsson M et al (2008) Subdiffraction multicolor imaging of the nuclear periphery with 3D structured illumination microscopy. <i>Science</i> 320: 1332–1336</div>
+        <div class="reference-item">Schnell U, Dijk F, Sjollema KA, Giepmans BNG (2012) Immunolabeling artifacts and the need for live-cell imaging. <i>Nat Methods</i> 9: 152–158</div>
+        <div class="reference-item">Schoenfelder S, Fraser P (2019) Long-range enhancer–promoter contacts in gene expression control. <i>Nat Rev Genet</i> 20: 437–455</div>
+        <div class="reference-item">Schwarzer W, Abdennur N, Goloborodko A, Pekowska A, Fudenberg G, Loe-Mie Y, Fonseca NA, Huber W, Haering CH, Mirny L et al (2017) Two independent modes of chromatin organization revealed by cohesin removal. <i>Nature</i> 551: 51–56</div>
+        <div class="reference-item">Sexton T, Yaffe E, Kenigsberg E, Bantignies F, Leblanc B, Hoichman M, Parrinello H, Tanay A, Cavalli G (2012) Three-dimensional folding and functional organization principles of the Drosophila genome. <i>Cell</i> 148: 458–472</div>
+        <div class="reference-item">Shachar S, Voss TC, Pegoraro G, Sciascia N, Misteli T (2015) Identification of gene positioning factors using high-throughput imaging mapping. <i>Cell</i> 162: 911–923</div>
+        <div class="reference-item">Shah S, Takei Y, Zhou W, Lubeck E, Yun J, Eng C-H, Koulena N, Cronin C, Karp C, Liaw EJ et al (2018) Dynamics and spatial genomics of the nascent transcriptome by intron seqFISH. <i>Cell</i> 174: 363–376</div>
+        <div class="reference-item">Shin Y, Chang YC, Lee DSW, Berry J, Sanders DW, Ronceray P, Wingreen NS, Haataja M, Brangwynne CP (2018) Liquid nuclear condensates mechanically sense and restructure the genome. <i>Cell</i> 175: 1481–1491</div>
+        <div class="reference-item">Shrinivas K, Sabari BR, Coffey EL, Klein IA, Boija A, Zamudio AV, Schuijers J, Hannett NM, Sharp PA, Young RA et al (2019) Enhancer features that drive formation of transcriptional condensates. <i>Mol Cell</i> 75: 549–561</div>
+        <div class="reference-item">Simonis M, Klous P, Splinter E, Moshkin Y, Willemsen R, De Wit E, Van Steensel B, De Laat W (2006) Nuclear organization of active and inactive chromatin domains uncovered by chromosome conformation capture-on-chip (4C). <i>Nat Genet</i> 38: 1348–1354</div>
+        <div class="reference-item">Smeets D, Markaki Y, Schmid VJ, Kraus F, Tattermusch A, Cerase A, Sterr M, Fiedler S, Demmerle J, Popken J et al (2014) Three-dimensional super-resolution microscopy of the inactive X chromosome territory reveals a collapse of its active nuclear compartment harboring distinct Xist RNA foci. <i>Epigenetics Chromatin</i> 7: 8</div>
+        <div class="reference-item">Solovei I, Cavallo A, Schermelleh L, Jaunin F, Scasselati C, Cmarko D, Cremer C, Fakan S, Cremer T (2002) Spatial preservation of nuclear chromatin architecture during three-dimensional fluorescence in situ hybridization (3D-FISH). <i>Exp Cell Res</i> 276: 10–23</div>
+        <div class="reference-item">Solovei I, Cremer M (2010) 3D-FISH on cultured cells combined with immunostaining. <i>Methods Mol Biol</i> 659: 117–126</div>
+        <div class="reference-item">van Steensel B, Belmont AS (2017) Lamina-associated domains: links with chromosome architecture, heterochromatin, and gene repression. <i>Cell</i> 169: 780–791</div>
+        <div class="reference-item">Stevens TJ, Lando D, Basu S, Atkinson LP, Cao Y, Lee SF, Leeb M, Wohlfahrt KJ, Boucher W, O’Shaughnessy-Kirwan A et al (2017) 3D structures of individual mammalian genomes studied by single-cell Hi-C. <i>Nature</i> 544: 59–64</div>
+        <div class="reference-item">Stigler J, Çamdere GÖ, Koshland DE, Greene EC (2016) Single-molecule imaging reveals a collapsed conformational state for DNA-bound cohesin. <i>Cell Rep</i> 15: 988–998</div>
+        <div class="reference-item">Strickfaden H, Tolsma TO, Sharma A, Underhill DA, Hansen JC, Hendzel MJ (2020) Condensed chromatin behaves like a solid on the mesoscale in vitro and in living cells. <i>Cell</i> 183: 1772–1784</div>
+        <div class="reference-item">Su J-H, Zheng P, Kinrot SS, Bintu B, Zhuang X (2020) Genome-scale imaging of the 3D organization and transcriptional activity of chromatin. <i>Cell</i> 182: 1641–1659</div>
+        <div class="reference-item">Szabo Q, Donjon A, Jerković I, Papadopoulos GL, Cheutin T, Bonev B, Nora EP, Bruneau BG, Bantignies F, Cavalli G (2020) Regulation of single-cell genome organization into TADs and chromatin nanodomains. <i>Nat Genet</i> 52: 1151–1157</div>
+        <div class="reference-item">Szabo Q, Jost D, Chang J-M, Cattoni DI, Papadopoulos GL, Bonev B, Sexton T, Gurgo J, Jacquier C, Nollmann M et al (2018) TADs are 3D structural units of higher-order chromosome organization in Drosophila. <i>Sci Adv</i> 4: eaar8082</div>
+        <div class="reference-item">Takei Y, Yun J, Zheng S, Ollikainen N, Pierson N, White J, Shah S, Thomassie J, Suo S, Eng C-H et al (2021) Integrated spatial genomics reveals global architecture of single nuclei. <i>Nature</i> 590: 344–350</div>
+        <div class="reference-item">Tan L, Xing D, Chang C-H, Li H, Xie XS (2018) Three-dimensional genome structures of single diploid human cells. <i>Science</i> 361: 924–928</div>
+        <div class="reference-item">Tanenbaum ME, Gilbert LA, Qi LS, Weissman JS, Vale RD (2014) A protein-tagging system for signal amplification in gene expression and fluorescence imaging. <i>Cell</i> 159: 635–646</div>
+        <div class="reference-item">Tang Z, Luo O, Li X, Zheng M, Zhu J, Szalaj P, Trzaskoma P, Magalska A, Wlodarczyk J, Ruszczycki B et al (2015) CTCF-mediated human 3D genome architecture reveals chromatin topology for transcription. <i>Cell</i> 163: 1611–1627</div>
+        <div class="reference-item">Teves SS, An L, Hansen AS, Xie L, Darzacq X, Tjian R (2016) A dynamic mode of mitotic bookmarking by transcription factors. <i>Elife</i> 5: e22280</div>
+        <div class="reference-item">Trzaskoma P, Ruszczycki B, Lee B, Pels KK, Krawczyk K, Bokota G, Szczepankiewicz AA, Aaron J, Walczak A, Śliwińska MA et al (2020) Ultrastructural visualization of 3D chromatin folding using volume electron microscopy and DNA in situ hybridization. <i>Nat Commun</i> 11: 1–9</div>
+        <div class="reference-item">Uhlmann F (2016) SMC complexes: From DNA to chromosomes. <i>Nat Rev Mol Cell Biol</i> 17: 399–412</div>
+        <div class="reference-item">Vian L, Pękowska A, Rao SSP, Kieffer-Kwon K-R, Jung S, Baranello L, Huang S-C, El Khattabi L, Dose M, Pruett N et al (2018) The energetics and physiological impact of cohesin extrusion. <i>Cell</i> 173: 1165–1178</div>
+        <div class="reference-item">Vicidomini G, Bianchini P, Diaspro A (2018) STED super-resolved microscopy. <i>Nat Methods</i> 15: 173–182</div>
+        <div class="reference-item">Wang H, Nakamura M, Abbott TR, Zhao D, Luo K, Yu C, Nguyen CM, Lo A, Daley TP, La Russa M et al (2019) CRISPR-mediated live imaging of genome editing and transcription. <i>Science</i> 365: 1301–1305</div>
+        <div class="reference-item">Wang S, Su JH, Beliveau BJ, Bintu B, Moffitt JR, Wu CT, Zhuang X (2016) Spatial organization of chromatin domains and compartments in single chromosomes. <i>Science</i> 353: 598–602</div>
+        <div class="reference-item">Williamson I, Berlivet S, Eskeland R, Boyle S, Illingworth RS, Paquette D, Dostie J, Bickmore WA (2014) Spatial genome organization: contrasting views from chromosome conformation capture and fluorescence in situ hybridization. <i>Genes Dev</i> 28: 2778–2791</div>
+        <div class="reference-item">de Wit E, de Laat W (2012) A decade of 3C technologies: insights into nuclear organization. <i>Genes Dev</i> 26: 11–24</div>
+        <div class="reference-item">Wu Y, Shroff H (2018) Faster, sharper, and deeper: structured illumination microscopy for biological imaging. <i>Nat Methods</i> 15: 1011–1019</div>
+        <div class="reference-item">Wutz G, Várnai C, Nagasaka K, Cisneros DA, Stocsits RR, Tang W, Schoenfelder S, Jessberger G, Muhar M, Hossain MJ et al (2017) Topologically associating domains and chromatin loops depend on cohesin and are regulated by CTCF, WAPL, and PDS5 proteins. <i>EMBO J</i> 36: 3573–3599</div>
+        <div class="reference-item">Xie L, Dong P, Qi Y, De Marzio M, Chen X, Banala S, Legant WR, English BP, Hansen AS, Schulmann A et al (2019) Super-resolution imaging reveals 3D structure and organizing mechanism of accessible chromatin. <i>bioRxiv</i> doi: 10.1101/678649</div>
+        <div class="reference-item">Xie L, Dong P, Chen X, Hsieh T-H, Banala S, De Marzio M, English BP, Qi Y, Jung SK, Kieffer-Kwon K-R et al (2020) 3D ATAC-PALM: super-resolution imaging of the accessible genome. <i>Nat Methods</i> 17: 430–436</div>
+        <div class="reference-item">Xie L, Torigoe SE, Xiao J, Mai DH, Li L, Davis FP, Dong P, Marie-Nelly H, Grimm J, Lavis L et al (2017) A dynamic interplay of enhancer elements regulates Klf4 expression in naïve pluripotency. <i>Genes Dev</i> 31: 1795–1808</div>
+        <div class="reference-item">Xu CS, Hayworth KJ, Lu Z, Grob P, Hassan AM, García-Cerdán JG, Niyogi KK, Nogales E, Weinberg RJ, Hess HF (2017) Enhanced FIB-SEM systems for large-volume 3D imaging. <i>Elife</i> 6: e25916</div>
+        <div class="reference-item">Yu M, Ren B (2017) The three-dimensional organization of mammalian genomes. <i>Annu Rev Cell Dev Biol</i> 33: 265–289</div>
+        <div class="reference-item">Zheng M, Tian SZ, Capurso D, Kim M, Maurya R, Lee B, Piecuch E, Gong L, Zhu JJ, Li Z et al (2019) Multiplex chromatin interactions with single-molecule precision. <i>Nature</i> 566: 558–562</div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="article-footer">
+        <p>© 2021 The Authors. Published under the terms of the CC BY 4.0 license.</p>
+        <p>繁體中文翻譯與排版 · 閱讀輔助版面</p>
+      </footer>
+    </article>
+  </div>
+</body>
+</html>

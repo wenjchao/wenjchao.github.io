@@ -1,0 +1,25 @@
+warn  T5  atoms.Q4.site  電子對 hyd 搬到 Q4 上，但 Q4 沒有畫空位（site）。講義的畫法是接電子的地方先有空位；如果它同時把另一對電子送走（例如 SN2 的碳），可以不畫
+warn  T5  atoms.Mal.site  電子對 carb 搬到 Mal 上，但 Mal 沒有畫空位（site）。講義的畫法是接電子的地方先有空位；如果它同時把另一對電子送走（例如 SN2 的碳），可以不畫
+warn  T5  atoms.Q2.site  電子對 ring1 搬到 Q2 上，但 Q2 沒有畫空位（site）。講義的畫法是接電子的地方先有空位；如果它同時把另一對電子送走（例如 SN2 的碳），可以不畫
+ERROR O1  electrons[carb]  這一對電子要搬進 π 雲，但它的方向和 π 雲差了 89°（要小於 32°）。搬不過去的不要寫在電子對的路徑裡，寫在「做不到的搬動」
+ERROR E2  t=0  形式電荷加起來是 +11.00，表單寫的淨電荷是 -1（少列或多列了電子對）（另外 10 個時間點也一樣）
+ERROR E3  t=0  估計電荷加起來是 +11.00，應該等於淨電荷 -1（另外 10 個時間點也一樣）
+ERROR E5  atoms.Met t=0  形式電荷是 +2.00，應該是 −1、0 或 +1（另外 5 個時間點也一樣）
+ERROR E5  atoms.His t=0  形式電荷是 +3.00，應該是 −1、0 或 +1（另外 3 個時間點也一樣）
+ERROR E5  atoms.Wat t=0  形式電荷是 +2.00，應該是 −1、0 或 +1（另外 3 個時間點也一樣）
+ERROR E5  atoms.His t=0.68  形式電荷是 +4.00，應該是 −1、0 或 +1（另外 1 個時間點也一樣）
+ERROR E5  atoms.Wat t=0.96  形式電荷是 +3.00，應該是 −1、0 或 +1（另外 1 個時間點也一樣）
+ERROR G3  Mal–Ox–HO t=0  鍵角 125°，sp³ 應該接近 109.5°（±12°）（另外 1 個時間點也一樣）
+ERROR G3  Mal–Met–COb t=0  鍵角 115°，sp 應該接近 180°（±12°）（另外 1 個時間點也一樣）
+ERROR G3  Q3–Q2–Q1 t=0  鍵角 120°，sp 應該接近 180°（±12°）（另外 5 個時間點也一樣）
+ERROR G3  Q1–Q6–Q5 t=0  鍵角 120°，sp 應該接近 180°（±12°）（另外 5 個時間點也一樣）
+ERROR G3  Q4–Q5–Q6 t=0  鍵角 120°，sp 應該接近 180°（±12°）（另外 5 個時間點也一樣）
+ERROR G3  Mal–Met–COb t=0.68  鍵角 112°，sp 應該接近 180°（±12°）（另外 3 個時間點也一樣）
+ERROR G3  Horig–Q4–HC t=0.68  鍵角 122°，sp³ 應該接近 109.5°（±12°）（另外 3 個時間點也一樣）
+ERROR T2  atoms.Ox.name  參與反應的原子要有名稱
+ERROR T2  atoms.Q3.name  參與反應的原子要有名稱
+ERROR T2  atoms.Q2.name  參與反應的原子要有名稱
+ERROR W0  atoms  沒有任何原子填 2D 位置（xy）。2D 結構式小視窗是預設，一定要有：不是 H 的原子都要填 xy
+ERROR W1  energy  這個分頁有電子對搬動，要有自由能小視窗。查不到實測數字時填 "sketch": true，只畫方向
+ERROR W2  potential  氧化還原的反應要有還原電位小視窗
+21 error(s): the model will not be drawn
